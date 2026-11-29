@@ -10,11 +10,12 @@ outputs/leadlag_scan_test.csv.
 Usage: python make_correlation.py"""
 from pathlib import Path
 import matplotlib.pyplot as plt, numpy as np, pandas as pd
-from make_chart import load_stocks, load_gpus, build, STOCK_COLORS, HERE
+from make_chart import load_stocks, build, STOCK_COLORS, HERE
+from gpu_data import OUT, SOURCE, read_all_gpus
 from gpu_timing import PRIMARY_RULE
 from multiple_testing import scan_summary
 
-stocks, gpus = load_stocks(HERE/"data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv"), load_gpus(HERE/"data/ornn_FAKE")
+stocks, gpus = load_stocks(HERE/"data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv"), read_all_gpus()
 cum, tick, gn, st, gd = build(stocks, gpus, rule=PRIMARY_RULE)
 gavg = gd.pct_change().mean(axis=1, skipna=True)          # equal-weight daily GPU return
 rs = st.pct_change()
@@ -48,9 +49,9 @@ ax.set_xlabel("Lag in trading days (positive = GPU price change comes first)"); 
 ax.set_title("Does one lead the other? EXPLORATORY scan: only bars past the red dashed band survive the multiple-testing correction", loc="left")
 for a in fig.axes:
     for s in ("top", "right"): a.spines[s].set_visible(False)
-fig.suptitle("Stock returns vs GPU price changes: correlation tests (GPU data is FAKE placeholder)", fontsize=15, fontweight="bold", x=.01, ha="left")
-(HERE/"outputs").mkdir(exist_ok=True)
-fig.tight_layout(); fig.savefig(HERE/"outputs"/"correlation_tests.png", dpi=200)
+fig.suptitle(f"Stock returns vs GPU price changes: correlation tests (GPU data: {SOURCE})", fontsize=15, fontweight="bold", x=.01, ha="left")
+OUT.mkdir(exist_ok=True)
+fig.tight_layout(); fig.savefig(OUT/"correlation_tests.png", dpi=200)
 for t in tick:
     print(t, "daily r=%.3f" % rs[t].corr(gavg), "best lag r=%.3f at %d" % max(((rs[t].corr(gavg.shift(l)), l) for l in lags), key=lambda z: abs(z[0])))
 print(f"95 pct noise band (one test): +-{band:.3f}")
@@ -62,4 +63,4 @@ pd.DataFrame([{"scan": "make_correlation lead-lag", "timing_rule": PRIMARY_RULE,
                "n_obs": scan["n_obs"], "pointwise_band": scan["pointwise_band"],
                "bonferroni_band": scan["bonferroni_band"], "simulated_fw_band": fw,
                "observed_max_abs_r": scan["observed_max_abs_r"], "p_max": scan["p_max"]}]
-             ).round(4).to_csv(HERE/"outputs"/"leadlag_scan_test.csv", index=False)
+             ).round(4).to_csv(OUT/"leadlag_scan_test.csv", index=False)

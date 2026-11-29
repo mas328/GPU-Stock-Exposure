@@ -2,7 +2,7 @@
 
 Every regression, correlation grid, lag range, GPU series and timing rule we have run, **including
 the ones that are exploratory or didn't work**, with the date first run. If a script computes it,
-it is listed here. The GPU data is FAKE in every row so far, so every number is a placeholder.
+it is listed here. Rows 1–17 were first run on FAKE GPU data, so those numbers are placeholders; row 18 is the first real-data run.
 
 ## Main test (prespecified, 2026-11-20, before any REAL Ornn data is in the pipeline)
 
@@ -38,6 +38,7 @@ Nasdaq/AI factor (instructor audit A3).
 | 15 | 2026-11-13 | `make_correlation.py` | rolling 90-day corr, daily, stock vs GPU average | 10 | GPU average | `same_day` | 0 | 10 series | descriptive | FAKE |
 | 16 | 2026-11-13 | `make_correlation.py` | lead-lag corr(ret_t, gavg_{t−lag}), "best lag" per stock | 10 | GPU average | `same_day` | −20..+20 | 410 | exploratory | FAKE. Max \|r\| 0.102 (PG, −18) passes the one-test band 0.073 but not the family-wise band 0.134 (p = 0.91) |
 | 17 | 2026-11-13 | `app.py` | dashboard: `ex_ret ~ mkt_rf + d_gpu` + lead/lag k = −5..+5 on any date range the user picks | user-chosen | H100 | as `final_rows.csv` (`same_day` from 2026-11-20) | −5..+5 | user-driven | descriptive / interactive | Not a test; anything the viewer finds by changing dates is a search |
+| 18 | 2026-11-29 | `run_all.py --ornn` | #5, #7–#14 and #16 rerun unchanged on real Ornn data (exports dated 2026-11-29); #6 and #15 also run, kept private | 10 | as in each row | as in each row | as in each row | as in each row | first real-data run; #7 remains the **MAIN TEST** | Estimates in `results_ornn/` |
 
 Total so far: about 800 correlations and 70 regressions. With that many, some will look
 significant by chance. Only #7 is the test; the "most exposed" firm in any exploratory grid is

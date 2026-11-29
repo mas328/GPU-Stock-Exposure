@@ -1,12 +1,11 @@
 """Scatter of daily GPU price change vs stock excess return, one panel per firm.
 Run after poc.py: python plot.py  ->  outputs/correlation.png
-The GPU column is FAKE until Ornn data arrives, so any correlation here is noise."""
+With the default FAKE GPU data, any correlation here is noise."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from pathlib import Path
 
-OUT = Path(__file__).resolve().parent / "outputs"
+from gpu_data import OUT, SOURCE
 df = pd.read_csv(OUT / "final_rows.csv", parse_dates=["date"])
 tickers = sorted(df["ticker"].unique())
 
@@ -22,10 +21,10 @@ for ax, t in zip(axes.flat, tickers):
     xs = np.array([g["d_gpu"].min(), g["d_gpu"].max()])
     ax.plot(xs, intercept + slope * xs, color="red")
     ax.set_title(f"{t}  (r = {r:.2f})")
-    ax.set_xlabel("GPU price change (FAKE)")
+    ax.set_xlabel(f"GPU price change ({SOURCE})")
 for row in axes:
     row[0].set_ylabel("Stock excess return")
-fig.suptitle("Daily stock return vs GPU price change - placeholder GPU data")
+fig.suptitle(f"Daily stock return vs GPU price change - GPU data: {SOURCE}")
 fig.tight_layout()
 fig.savefig(OUT / "correlation.png", dpi=150)
 print(df.pivot(index="date", columns="ticker", values="ex_ret").corrwith(

@@ -11,18 +11,19 @@ import statsmodels.api as sm
 import streamlit as st
 from scipy.stats import norm
 
+from gpu_data import ORNN, OUT
 from multiple_testing import scan_summary
 
 st.set_page_config(page_title="GPU Stock Exposure", layout="wide")
 
 
 @st.cache_data
-def load(path="outputs/final_rows.csv"):
+def load(path=str(OUT / "final_rows.csv")):
     return pd.read_csv(path, parse_dates=["date"])
 
 
 @st.cache_data
-def load_betas(path="outputs/compute_betas.csv"):
+def load_betas(path=str(OUT / "compute_betas.csv")):
     b = pd.read_csv(path)
     b["p_gpu"] = 2 * norm.sf(b["t_gpu"].abs())            # HC1, two-sided
     b["p_gpu_hac"] = 2 * norm.sf(b["t_gpu_hac"].abs())    # Newey-West, two-sided
@@ -68,13 +69,13 @@ def beta_chart(res, se_col, title):
 try:
     df = load()
 except FileNotFoundError:
-    st.error("outputs/final_rows.csv not found. Run `python run_all.py` first.")
+    st.error(f"{OUT.name}/final_rows.csv not found. Run `python run_all.py{' --ornn' if ORNN else ''}` first.")
     st.stop()
 
 try:
     allb = load_betas()
 except FileNotFoundError:
-    st.error("outputs/compute_betas.csv not found. Run `python run_all.py` first.")
+    st.error(f"{OUT.name}/compute_betas.csv not found. Run `python run_all.py{' --ornn' if ORNN else ''}` first.")
     st.stop()
 
 is_fake = (df["gpu_source"] == "FAKE").any()
@@ -85,6 +86,10 @@ st.caption("Do stocks move with the price of renting GPU compute?")
 if is_fake:
     st.warning("The GPU price series is FAKE (a random-walk placeholder) until Ornn data is "
                "available. Every number below is a placeholder, not a finding.")
+
+if ORNN:
+    st.error("Real Ornn data: private. Run this on your own computer only; do not deploy, "
+             "screenshot or share price charts or downloads.")
 
 tab_intro, tab_method, tab_results, tab_explore = st.tabs(
     ["Introduction", "Methodology", "Results", "Explore"])
@@ -103,8 +108,7 @@ and the Nasdaq-100 (QQQ).
 **Period:** {df["date"].min().date()} to {df["date"].max().date()} ({df["date"].nunique()} trading days).
 **Key quantity:** the *compute beta*, the sensitivity of a stock's excess return to GPU price changes.
 
-This is a proof of concept: the pipeline is real, but the GPU price column is a placeholder
-until real data is available.
+{"This is a proof of concept: the pipeline is real, but the GPU price column is a placeholder." if is_fake else "GPU prices: Ornn (private)."}
 """)
     c1, c2, c3 = st.columns(3)
     c1.metric("Firms", len(all_tickers))
@@ -121,8 +125,8 @@ with tab_method:
 | Stock returns | Yahoo Finance (`yfinance`), adjusted close | Real |
 | QQQ (Nasdaq-100) and SMH (semiconductors) returns, as controls | Yahoo Finance, adjusted close | Real |
 | Market factor (Mkt-RF) and risk-free rate | Ken French daily factors (pinned copy) | Real |
-| GPU rental price ($/GPU-hour) | Ornn (pending) | **FAKE** placeholder |
-""")
+| GPU rental price ($/GPU-hour) | """ + ("Ornn (not in this run) | **FAKE** placeholder |" if is_fake
+                                         else "Ornn (private, local) | Real |"))
     st.subheader("Timing: which day can a GPU price affect?")
     st.markdown("""
 A stock can only react once a price is public, and the market closes at 4:00 pm ET. One shared

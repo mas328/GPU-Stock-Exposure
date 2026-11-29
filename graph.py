@@ -3,15 +3,14 @@ Run after poc.py: python graph.py -> outputs/levels.png, outputs/leadlag.png
 Uses final_rows.csv, so the GPU price is on trading days by the shared rule in gpu_timing.py.
 The lead/lag grid is an EXPLORATORY scan (stocks x 11 lags), not the main test: a simulated
 family-wise band (multiple_testing.py) is drawn so the "best lag" is not read as significant
-just because many correlations were searched. GPU data is FAKE for now."""
+just because many correlations were searched. Writes outputs/leadlag_corr.csv too (the plotted correlations)."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from pathlib import Path
 
+from gpu_data import OUT, SOURCE
 from multiple_testing import scan_summary
 
-OUT = Path(__file__).resolve().parent / "outputs"
 df = pd.read_csv(OUT / "final_rows.csv", parse_dates=["date"])
 tickers = sorted(df["ticker"].unique())
 LAGS = range(-5, 6)
@@ -22,9 +21,9 @@ for t in tickers:
     g = df[df["ticker"] == t].set_index("date")
     ax.plot(g.index, 100 * (1 + g["ret"]).cumprod(), label=t, lw=1.2)
 gpu = df.drop_duplicates("date").set_index("date")["gpu_price"]
-ax.plot(gpu.index, 100 * gpu / gpu.iloc[0], "k--", lw=2, label="GPU price (FAKE)")
+ax.plot(gpu.index, 100 * gpu / gpu.iloc[0], "k--", lw=2, label=f"GPU price ({SOURCE})")
 ax.set_ylabel("Rebased to 100")
-ax.set_title("GPU rental price vs stocks, aligned to trading days (GPU data is FAKE)")
+ax.set_title(f"GPU rental price vs stocks, aligned to trading days (GPU data: {SOURCE})")
 ax.legend(ncol=5)
 fig.text(0.01, 0.01, "DESCRIPTIVE ONLY: price levels, rebased. Two trending series can look related by chance; inference uses daily changes (compute_betas.csv), not levels.", fontsize=9, color="#a00")
 fig.tight_layout(rect=(0, 0.04, 1, 1))
@@ -54,12 +53,15 @@ for ax, t in zip(axes.flat, tickers):
     ax.set_title(t); ax.set_xlabel("lag, trading days (+ = GPU leads)")
 for row in axes:
     row[0].set_ylabel("Correlation")
-fig.suptitle("EXPLORATORY lead/lag scan: corr(stock excess return on day t, GPU price change on day t - lag); "
+fig.suptitle(f"GPU data: {SOURCE}. EXPLORATORY lead/lag scan: corr(stock excess return on day t, GPU price change on day t - lag); "
              "positive lag = GPU change comes first\n"
              f"(dotted = 95% band for one test; red dashed = 95% band for all {scan['n_tests']} tests, simulated)")
 fig.tight_layout()
 fig.savefig(OUT / "leadlag.png", dpi=150)
-print(pd.DataFrame(rows).round(3).to_string())
+table = pd.DataFrame(rows).rename_axis("ticker")
+table.columns = [f"lag_{lag}" for lag in table.columns]
+table.round(4).assign(gpu_source=SOURCE).to_csv(OUT / "leadlag_corr.csv")
+print(table.round(3).to_string())
 print(f"95% noise band (one test): +/-{band:.3f}")
 print(f"Exploratory scan, {scan['n_tests']} correlations: max |r| = {scan['observed_max_abs_r']:.3f}; "
       f"family-wise 95% band +/-{fw:.3f} (simulated), +/-{scan['bonferroni_band']:.3f} (Bonferroni); "

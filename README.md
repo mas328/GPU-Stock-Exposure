@@ -30,8 +30,9 @@ Nasdaq/AI factor.
   (`outputs/final_rows.csv`). Stock prices run 2023-12-12 to 2026-11-05, but the panel starts
   when the H100 series starts (FAKE H100 begins 2024-06-23) and ends at the last date in the pinned
   Ken French file (2026-09-30). `poc.py` prints the rows each merge drops.
-- **FAKE:** the GPU price series, until the full Ornn history is available. Rows are tagged
-  `gpu_source=FAKE`, so every beta and correlation is a placeholder, not a result.
+- **FAKE vs. real:** everything in `outputs/` uses the made-up GPU series (`gpu_source=FAKE`), so
+  those numbers are placeholders. Real-data estimates are in `results_ornn/` (`gpu_source=Ornn`,
+  files dated 2026-11-29; see "Running on the real Ornn data").
 
 ## How to run (from the repo root)
 
@@ -40,6 +41,39 @@ pip install -r requirements.txt
 python run_all.py          # deletes outputs/, rebuilds every table and figure, runs hand checks
 streamlit run app.py       # opens the dashboard at localhost:8501
 ```
+
+## Running on the real Ornn data (team members)
+
+Ornn's data is private. It is never committed; each member keeps a local copy.
+
+1. Get the six CSVs from the team's shared Drive folder (ask a teammate; the link is not stored here).
+2. Put them in `data/ornn/` inside your clone (create the folder; it is git-ignored). Keep the file
+   names and do not open and re-save them. To keep them elsewhere, set `ORNN_DATA_DIR` to that folder.
+3. From the repo root:
+
+```bash
+python run_all.py --ornn
+```
+
+It first checks your files against `ornn_checksums.sha256`, so everyone runs on identical inputs.
+Dashboard on real data, **on your own computer only**:
+
+```bash
+streamlit run app.py -- --ornn
+```
+
+| Folder | Contents | Committed? |
+|---|---|---|
+| `outputs/` | FAKE run (`python run_all.py`, the default and what the deployed dashboard shows) | yes |
+| `outputs_private/` | everything from the real run, including GPU prices and price charts | **no** (git-ignored) |
+| `results_ornn/` | estimates only from the real run (betas, standard errors, correlations), `gpu_source=Ornn` | yes |
+
+`export_results.py` copies an allow-list of files into `results_ornn/`. Never copy anything else out
+of `outputs_private/`, never `git add -f` the data, and run `git status` before committing.
+
+A newer Ornn download will fail the checksum check. To change the data vintage on purpose, replace
+the files, regenerate `ornn_checksums.sha256` (`cd data/ornn && shasum -a 256 *.csv > ../../ornn_checksums.sha256`),
+rerun, log it in `specs_tried.md`, and have everyone download the same files.
 
 ## Stocks (v0 sample)
 
@@ -99,6 +133,11 @@ fixed, or the time the file was generated?* We will record the answer here. Unti
 is an **open limitation**. It matters: on the FAKE series, 4 of 10 base compute betas change sign
 between the two rules, so `compute_betas.csv` reports both.
 
+**Note on the 2026-11-29 exports:** their price column is labelled "24h window ending 12:00 AM ET"
+and they are stamped 04:00/05:00 UTC (midnight ET), not 17:00/19:00 UTC. That suggests the price
+dated D is known before D's open (consistent with `same_day`) and mostly reflects activity on D − 1.
+Ornn has still not confirmed the publication time.
+
 ## Lead/lag sign convention
 
 Everywhere in this repo (`graph.py`, `make_correlation.py`, `multiple_testing.py`, `app.py`), a lead/lag
@@ -112,7 +151,7 @@ From the proposal, plus what the Checkpoint 2 audits raised. "Status" says what 
 
 | Threat | Why it matters | Check / status |
 |---|---|---|
-| **GPU data is FAKE** | Every beta and correlation in `outputs/` is a placeholder. | Rows tagged `gpu_source=FAKE`; the dashboard warns. Real Ornn data goes in `data/ornn/` (git-ignored, never committed, per Ornn's request). |
+| **FAKE and real results side by side** | Every beta and correlation in `outputs/` is a placeholder; only `results_ornn/` uses real data. | Rows tagged `gpu_source`; the dashboard warns. Real Ornn data goes in `data/ornn/` (git-ignored, never committed, per Ornn's request). |
 | **GPU price timing** | A price set before the close belongs to that day's return; one set after belongs to the next. On the FAKE series the choice flips the sign of 4 of 10 betas. | One shared rule (`gpu_timing.py`); betas reported under both rules; question to Ornn pending (see Timing). **Open.** |
 | **Compute beta is really a Nasdaq/AI factor** | AI news (earnings, model launches) can move GPU prices and AI stocks together. | QQQ control in the main test, SMH as a robustness check; `b_gpu_change_vs_base` shows how much they absorb. |
 | **Searching many correlations** | About 800 correlations; some cross a single-test band by chance, and the "most exposed" firm is partly the luckiest. | One prespecified main test; every spec logged in `specs_tried.md`; lag scans labelled exploratory, with a simulated family-wise band. |

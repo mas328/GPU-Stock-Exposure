@@ -1,12 +1,12 @@
 """Compare cumulative % change of tech stocks vs GPU compute prices.
 
-Usage:  python make_chart.py [--stocks PATH] [--gpu-dir DIR] [--start YYYY-MM-DD]
+Usage:  python make_chart.py [--stocks PATH] [--ornn] [--start YYYY-MM-DD]
                              [--end YYYY-MM-DD] [--no-average] [--out-dir DIR]
 
 Inputs (defaults, relative to this script):
   data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv   date,NVDA,IREN,...,PG  (daily, trading days,
       Close adjusted for splits and dividends)
-  data/ornn_FAKE/*.csv                                 one file per GPU: date, index in USD/GPU-hr (daily, calendar days)
+  data/ornn_FAKE/*.csv, or data/ornn/ with --ornn      one file per GPU (daily, calendar days; gpu_data.py)
 
 Method: common window = latest first date .. earliest last date over all series (override with
 --start/--end). GPU prices are put on stock trading days by gpu_timing.map_gpu_to_trading_day,
@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import plotly.graph_objects as go
 
+from gpu_data import GPU_DIR, ORNN, OUT, read_all_gpus
 from gpu_timing import PRIMARY_RULE, RULES, map_gpu_to_trading_day
 
 HERE = Path(__file__).resolve().parent
@@ -38,18 +39,6 @@ AVG_COLOR = "#cc0000"
 def load_stocks(path):
     df = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
     return df
-
-
-def load_gpus(folder):
-    out = {}
-    for f in sorted(Path(folder).glob("*.csv")):
-        g = pd.read_csv(f, parse_dates=[0])
-        name = g.columns[1].split(" index")[0]  # "H100 index (USD/GPU-hr)" -> "H100"
-        s = g.set_index(g.columns[0])[g.columns[1]].sort_index()
-        s = s[~s.index.duplicated(keep="last")]
-        s.index = s.index.tz_localize(None) if s.index.tz else s.index
-        out[name] = s
-    return pd.DataFrame(out)
 
 
 def build(stocks, gpus, start=None, end=None, common=False, rule=PRIMARY_RULE):
@@ -94,17 +83,17 @@ def spread_labels(ys, min_gap):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stocks", default=HERE / "data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv")
-    ap.add_argument("--gpu-dir", default=HERE / "data/ornn_FAKE")
+    ap.add_argument("--ornn", action="store_true", help="use the private Ornn data (gpu_data.py)")
     ap.add_argument("--start")
     ap.add_argument("--end")
     ap.add_argument("--common", action="store_true", help="use only the window all series share")
     ap.add_argument("--no-average", action="store_true")
     ap.add_argument("--timing-rule", choices=RULES, default=PRIMARY_RULE)
-    ap.add_argument("--out-dir", default=HERE / "outputs")
+    ap.add_argument("--out-dir", default=OUT)
     a = ap.parse_args()
     Path(a.out_dir).mkdir(exist_ok=True)
 
-    stocks, gpus = load_stocks(a.stocks), load_gpus(a.gpu_dir)
+    stocks, gpus = load_stocks(a.stocks), read_all_gpus()
     cum, tickers, gnames, st, gpu_d = build(stocks, gpus, a.start, a.end, a.common, a.timing_rule)
     series = {t: ("stock", cum[t].dropna()) for t in tickers}
     series.update({g: ("gpu", cum[g].dropna()) for g in gnames})
@@ -116,7 +105,7 @@ def main():
 
     t0, t1 = cum.index[0], cum.index[-1]
     gstart = {g: series[g][1].index[0] for g in gnames}
-    fake = "FAKE" in str(a.gpu_dir)
+    fake = not ORNN
     src = ("DESCRIPTIVE ONLY: price levels, rebased. Two trending series can look related by chance; inference uses daily changes (compute_betas.csv), not levels. "
            f"Sources: Yahoo Finance daily Close (adjusted for splits and dividends); "
            f"Ornn GPU price index{' (FAKE placeholder data)' if fake else ''}. "
@@ -180,7 +169,8 @@ def main():
                          "start": {n: s.index[0].date() for n, (_, s) in series.items()},
                          "end": {n: s.index[-1].date() for n, (_, s) in series.items()},
                          "total_%_change": {n: round(s.iloc[-1], 1) for n, (_, s) in series.items()}})
-    print(summ.to_string())
+    if not ORNN:                  # real price changes are never echoed to the terminal
+        print(summ.to_string())
     out = Path(a.out_dir)
     cd, cw = correlations(st, gpu_d, 1), correlations(st, gpu_d, 5)
     cd.round(3).to_csv(out / "correlation_daily.csv"); cw.round(3).to_csv(out / "correlation_weekly.csv")

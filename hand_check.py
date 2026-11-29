@@ -16,8 +16,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from gpu_data import GPU_DIR, ORNN, OUT
+
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "outputs"
 TICKER, DAY = "NVDA", pd.Timestamp("2025-03-10")          # a Monday inside the sample
 TOL = 1e-10
 
@@ -35,12 +36,15 @@ print(f"1. {TICKER} return {DAY.date()}: hand {ret_hand:.8f} = pipeline {row.ret
 
 # 2. GPU change on a Monday, same_day rule, from the raw file
 assert DAY.dayofweek == 0 and prev_trading_day == DAY - pd.Timedelta(days=3)
-gpu = pd.read_csv(HERE / "data/ornn_FAKE/ornn-price-history-h100_FAKE.csv")
-gpu = dict(zip(gpu.iloc[:, 0], gpu.iloc[:, 1]))
+gpu_csv, = GPU_DIR.glob("ornn-price-history-h100*.csv")
+gpu = pd.read_csv(gpu_csv)
+price_col, = [c for c in gpu.columns if "USD/GPU-hr" in c]
+gpu = dict(zip(gpu["Date (UTC)"], gpu[price_col]))
 mon, fri = gpu[str(DAY.date())], gpu[str(prev_trading_day.date())]
 d_gpu_hand = mon / fri - 1
-assert abs(d_gpu_hand - row.d_gpu) < TOL, (d_gpu_hand, row.d_gpu)
-print(f"2. d_gpu {DAY.date()} (Mon): {mon} / {fri} (Fri) - 1 = {d_gpu_hand:.8f} = pipeline  OK")
+assert abs(d_gpu_hand - row.d_gpu) < TOL, "d_gpu mismatch"
+shown = "(prices hidden: private data)" if ORNN else f"{mon} / {fri} (Fri) - 1 = {d_gpu_hand:.8f}"
+print(f"2. d_gpu {DAY.date()} (Mon): {shown} = pipeline  OK")
 
 # 3. excess return with rf from the pinned French file (percent -> decimal)
 ff = pd.read_csv(HERE / "data/ff_factors/F-F_Research_Data_Factors_daily.csv")

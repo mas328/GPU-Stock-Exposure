@@ -3,11 +3,10 @@
 Real:  stock returns (Yahoo Finance adjusted close, committed in data/prices_adjusted/),
        QQQ and SMH returns (same source, pull_etf_prices.py), used as factor controls,
        market factor and risk-free rate (Ken French daily factors, downloaded on each run).
-FAKE:  the GPU price column (data/ornn_FAKE/, same layout as Ornn's export) until the
-       real Ornn history arrives. Every row is labelled gpu_source=FAKE and the betas are
-       placeholders, not results.
+GPU:   by default the FAKE series (data/ornn_FAKE/): rows are labelled gpu_source=FAKE and the
+       betas are placeholders. With --ornn, the private Ornn files (gpu_data.py).
 
-Run from the repo root:  python poc.py
+Run from the repo root:  python poc.py [--ornn]    (--ornn writes to outputs_private/)
 Writes: outputs/final_rows.csv     one row = one stock on one trading day (primary timing rule)
         outputs/compute_betas.csv  one row = one stock x timing rule x specification
 """
@@ -23,13 +22,12 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
+from gpu_data import ORNN, OUT, SOURCE as GPU_SOURCE, read_gpu
 from gpu_timing import PRIMARY_RULE, RULES, gpu_source_date, map_gpu_to_trading_day
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "outputs"
 PRICES_CSV = HERE / "data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv"
-GPU_CSV = HERE / "data/ornn_FAKE/ornn-price-history-h100_FAKE.csv"   # primary series: H100
-GPU_SOURCE = "FAKE" if "FAKE" in GPU_CSV.name else "REAL"
+PRIMARY_GPU = "H100"                                                   # primary series
 ETF_CSV = HERE / "data/prices_adjusted/etf_adjusted_closing_prices_trading_days.csv"
 MAIN_SPEC = "+qqq"   # prespecified main test (README "Main test"): H100, PRIMARY_RULE, +QQQ
 CONTROLS = ["KO", "PG"]                                                # no compute exposure
@@ -76,11 +74,7 @@ print(f"Ken French factors: pulled {ff_meta['pulled_at_utc'][:10]}, "
 # 3. GPU price -> the stock trading day it can actually affect (no look-ahead)
 # The rule lives in gpu_timing.py, shared with every other script (audit A1). We build the
 # panel under BOTH rules: the primary rule goes to final_rows.csv, both go to compute_betas.csv.
-raw = pd.read_csv(GPU_CSV)
-raw.columns = ["gpu_date", "price_usd_per_gpu_hour"]
-raw["gpu_date"] = pd.to_datetime(raw["gpu_date"])
-gpu_px = raw.dropna().drop_duplicates("gpu_date", keep="last").set_index("gpu_date")[
-    "price_usd_per_gpu_hour"]
+gpu_px = read_gpu(PRIMARY_GPU).rename("price_usd_per_gpu_hour")
 trading_days = pd.DatetimeIndex(sorted(ret["date"].unique()))
 
 
@@ -135,7 +129,8 @@ OUT.mkdir(exist_ok=True)
 panel.to_csv(OUT / "final_rows.csv", index=False)
 print(f"final_rows.csv uses timing rule '{PRIMARY_RULE}': {len(panel)} rows, "
       f"{panel.ticker.nunique()} firms, {panel.date.min().date()} to {panel.date.max().date()}")
-print(panel.groupby("ticker").head(1).to_string(index=False))
+if not ORNN:                      # real prices are never echoed to the terminal
+    print(panel.groupby("ticker").head(1).to_string(index=False))
 
 # 6. Compute betas: every timing rule x every specification (all listed in specs_tried.md)
 #    base:  ex_ret = a + b_mkt*mkt_rf + b_gpu*d_gpu

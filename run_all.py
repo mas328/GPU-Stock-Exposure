@@ -1,6 +1,8 @@
 """Rebuild every table and figure from the raw inputs, from scratch.
 
-Run from the repo root:  python run_all.py
+Run from the repo root:  python run_all.py          FAKE GPU data -> outputs/
+                         python run_all.py --ornn   private Ornn data -> outputs_private/ (ignored),
+                                                    estimates only -> results_ornn/ (committed)
 
 Deletes outputs/ and reruns each step in order. Stops at the first step that fails.
 Raw inputs: data/prices_adjusted/ (stock prices; QQQ/SMH prices from pull_etf_prices.py),
@@ -12,9 +14,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import os
+
+from gpu_data import ORNN, OUT, verify_ornn_files
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "outputs"
 
 STEPS = [
     ("gpu_timing.py", "self-check of the shared GPU timing rule"),
@@ -27,11 +31,15 @@ STEPS = [
 ]
 
 if __name__ == "__main__":
+    if ORNN:
+        verify_ornn_files()          # before deleting anything
+        STEPS.append(("export_results.py", "copy estimates only into results_ornn/"))
+    env = {**os.environ, "GPU_DATA": "ornn" if ORNN else "fake"}
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
     for script, makes in STEPS:
         print(f"\n=== {script}: {makes}", flush=True)
-        subprocess.run([sys.executable, script], cwd=HERE, check=True)
+        subprocess.run([sys.executable, script], cwd=HERE, check=True, env=env)
     print(f"\nDone. Outputs in {OUT.relative_to(HERE)}/:")
     for f in sorted(OUT.iterdir()):
         print("  ", f.name)

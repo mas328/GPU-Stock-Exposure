@@ -25,6 +25,12 @@ which stocks are exposed to GPU prices? Industry partner: Ornn. The Checkpoint 1
 | A5 files | `PROPOSAL.md` renamed; this `STATUS.md`; dashboard URL and threats to validity in the README; self-audit header filled; `hand_check.py`; pinned `requirements.txt`. |
 | A6 conventions | One lead/lag sign convention (positive = GPU leads); levels charts captioned "descriptive only"; Newey–West SEs next to HC1. |
 
+## Real-data run (2026-11-29)
+
+`python run_all.py --ornn` runs the same pipeline on the private Ornn files; estimates only are in
+`results_ornn/` (10 firms). Still open: about 30 firms (instructor audit B1), `b_mkt` labelling
+(B2), and the write-up of the real-data magnitudes. The "Next" and "Where we are" text predates this run.
+
 ## Next
 
 1. **Get Ornn's pricing time** (time and time zone of each daily print) and record it in the README.
