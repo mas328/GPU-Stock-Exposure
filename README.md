@@ -41,14 +41,20 @@ python run_all.py          # deletes outputs/, rebuilds every table and figure, 
 streamlit run app.py       # opens the dashboard at localhost:8501
 ```
 
-## Stocks (v0 sample)
+## Stocks (30-firm raw price sample)
 
 | Group | Tickers |
 |---|---|
-| Sell compute (chips, GPU cloud, hyperscaler) | NVDA, AMD, IREN, ORCL |
-| Buy compute | META, ADBE |
-| Power / datacenter infrastructure | VST, VRT |
-| Controls (no compute exposure) | KO, PG |
+| Sell compute (chips, GPU cloud, hyperscaler) | NVDA, AMD, IREN, ORCL, AVGO, MRVL, MU, INTC, MSFT, AMZN, GOOGL |
+| Buy compute / software | META, ADBE, CRM, NOW, SNOW, PLTR |
+| Power / datacenter infrastructure | VST, VRT, DELL, HPE, ANET, ETN, CEG |
+| Controls (lower direct compute exposure) | KO, PG, PEP, CL, WMT, COST |
+
+The raw price files now cover 30 firms over 2023-12-12 through 2026-11-05. The original
+10 firms retain their committed price vintage; the additional 20 have a separate retrieval
+date and method recorded in `stock_adjusted_close_metadata.json`. Cloud providers both buy
+hardware and sell compute services. Selection is recorded in `specs_tried.md` before estimation.
+Committed `outputs/` and the dashboard still reflect the earlier 10-firm analysis.
 
 ## Pipeline
 
@@ -70,7 +76,7 @@ streamlit run app.py       # opens the dashboard at localhost:8501
 
 | Input | Source | Where |
 |---|---|---|
-| Stock prices | Yahoo Finance via `yfinance`, `auto_adjust=True`, pulled 2026-11-13 (see `stock_adjusted_close_metadata.json`). `pull_stock_prices.py` is a **reconstruction** of the original pull script, which was not saved. A re-pull with it on 2026-11-20 matched the committed file: same 728 NYSE dates, returns within 0.006 bp, levels within 5×10⁻⁷ | `data/prices_adjusted/` |
+| Stock prices | Yahoo Finance adjusted closes. Original 10: `yfinance`, `auto_adjust=True`, pulled 2026-11-13. Additional 20: Yahoo chart API adjusted-close field, pulled 2026-11-29; all 728 existing NYSE dates present. See `stock_adjusted_close_metadata.json` for per-ticker retrieval dates and methods. `pull_stock_prices.py` regenerates all 30 with `yfinance`; it is a **reconstruction** of the original unsaved script. Its 2026-11-20 re-pull of the original 10 matched returns within 0.006 bp and levels within 5×10⁻⁷. | `data/prices_adjusted/` |
 | QQQ, SMH (factor controls) | Yahoo Finance via `yfinance`, `auto_adjust=True`, same window, pulled 2026-11-20 by `pull_etf_prices.py` (see `etf_adjusted_close_metadata.json`) | `data/prices_adjusted/` |
 | Market factor, risk-free rate | Ken French Data Library, daily 3 factors, pulled 2026-11-20, last date 2026-09-30 (see `ff_factors_metadata.json`). Pinned so a new French release cannot silently change the betas; `python poc.py --refresh-ff` re-downloads it | `data/ff_factors/` |
 | GPU rental prices | Ornn, through our professor. **Private**: never committed | `data/ornn/` (git-ignored) |

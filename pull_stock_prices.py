@@ -1,4 +1,4 @@
-"""Pull adjusted daily closes for the ten study stocks into data/prices_adjusted/.
+"""Pull adjusted daily closes for the thirty study stocks into data/prices_adjusted/.
 
 RECONSTRUCTION (2026-11-20): the script that made the committed files on 2026-11-13 was not
 saved in the repo. This one rebuilds it from stock_adjusted_close_metadata.json (same source,
@@ -27,6 +27,10 @@ import yfinance as yf
 
 HERE = Path(__file__).resolve().parent
 TICKERS = ["NVDA", "IREN", "ORCL", "AMD", "META", "ADBE", "VST", "VRT", "KO", "PG"]
+TICKERS += [
+    "AVGO", "MRVL", "MU", "INTC", "MSFT", "AMZN", "GOOGL", "CRM", "NOW", "SNOW",
+    "PLTR", "DELL", "HPE", "ANET", "ETN", "CEG", "PEP", "CL", "WMT", "COST",
+]
 START, END = "2023-12-12", "2026-11-05"
 
 ap = argparse.ArgumentParser()
@@ -63,6 +67,7 @@ for t in TICKERS:
 
 meta = {
     "source": "Yahoo Finance via yfinance",
+    "source_urls": {t: f"https://finance.yahoo.com/quote/{t}/history/" for t in TICKERS},
     "script": "pull_stock_prices.py (reconstruction, see docstring)",
     "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
     "tickers": TICKERS, "currency": "USD", "auto_adjust": True, "returned_field": "Close",

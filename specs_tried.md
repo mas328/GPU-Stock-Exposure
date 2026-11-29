@@ -19,6 +19,22 @@ Nasdaq/AI factor (instructor audit A3).
 
 ## Log
 
+### Sample expansion selected 2026-11-29, before estimating the expanded sample
+
+The raw stock-price sample expands from 10 to 30 firms over the same 2023-12-12 through
+2026-11-05 window. Selection is based on business exposure and historical price coverage,
+before running regressions or correlation scans on the additional firms.
+
+| Group | Original tickers | Additional tickers | Selection rationale |
+|---|---|---|---|
+| Sell compute / chips and cloud | NVDA, AMD, IREN, ORCL | AVGO, MRVL, MU, INTC, MSFT, AMZN, GOOGL | Chips, memory, connectivity and cloud services extend the supply-side comparison. Cloud providers also buy compute. |
+| Buy compute / software | META, ADBE | CRM, NOW, SNOW, PLTR | Enterprise applications, analytics and AI software extend the application-layer comparison. |
+| Power / datacenter infrastructure | VST, VRT | DELL, HPE, ANET, ETN, CEG | Servers, networking, power equipment and electricity generation extend infrastructure coverage. |
+| Controls | KO, PG | PEP, CL, WMT, COST | Consumer products and retail provide lower direct compute exposure. |
+
+This records a data-preparation change only. The historical log below and existing committed
+analysis outputs still describe the 10-firm runs. Log expanded-sample specifications when run.
+
 | # | First run | Script | Spec | Firms | GPU series | Timing rule | Lags | # stats | Role | Result / note |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2026-10-23 | (Oct. version, removed) | S1 same-day beta: `ex_ret ~ mkt_rf + d_gpu` | POC 5 (NVDA, MSFT, ORCL, PLTR, KO) | H100 / US / on-demand | not recorded | 0 | 5 | Checkpoint 1 pipeline test | FAKE; placeholders |
