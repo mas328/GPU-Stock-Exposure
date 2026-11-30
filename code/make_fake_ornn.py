@@ -19,14 +19,14 @@ Provenance (instructor audit A4): this is the generator from commit 75bddac with
 dropped, as in f40afb5. It reproduces every committed file in data/ornn_FAKE/ byte for byte
 (checked 2026-11-20). It was deleted in f490fed and restored here.
 
-Run: python make_fake_ornn.py   (overwrites data/ornn_FAKE/)
+Run: python code/make_fake_ornn.py   (overwrites data/ornn_FAKE/)
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-FAKE_DIR = Path(__file__).resolve().parent / "data" / "ornn_FAKE"
+FAKE_DIR = Path(__file__).resolve().parent.parent / "data" / "ornn_FAKE"
 
 END = "2026-11-06"     # "today" when this file was made; change it and rerun to extend
 PHI = 0.97             # AR(1) persistence of the noise around the trend

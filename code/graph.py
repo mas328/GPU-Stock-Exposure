@@ -1,5 +1,5 @@
 """Same-day co-movement and lead/lag between GPU price changes and stock returns.
-Run after poc.py: python graph.py -> outputs/levels.png, outputs/leadlag.png
+Run after poc.py: python code/graph.py -> outputs/levels.png, outputs/leadlag.png
 Uses final_rows.csv, so the GPU price is on trading days by the shared rule in gpu_timing.py.
 The lead/lag grid is an EXPLORATORY scan (stocks x 11 lags), not the main test: a simulated
 family-wise band (multiple_testing.py) is drawn so the "best lag" is not read as significant

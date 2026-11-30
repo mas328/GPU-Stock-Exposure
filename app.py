@@ -1,9 +1,12 @@
 """Streamlit app for GPU-Stock-Exposure.
-Run `python run_all.py` first (creates outputs/), then: streamlit run app.py
+Run `python code/run_all.py` first (creates outputs/), then: streamlit run app.py
 Results tab: reads the pipeline's own tables (compute_betas.csv, leadlag_scan_test.csv), so the
 dashboard shows exactly the numbers in outputs/, including the prespecified main test.
 Explore tab: re-estimates on whatever tickers and dates the viewer picks (exploratory).
 GPU data is FAKE until Ornn data arrives - the app says so while that is true."""
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -11,6 +14,7 @@ import statsmodels.api as sm
 import streamlit as st
 from scipy.stats import norm
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "code"))   # pipeline code
 from gpu_data import ORNN, OUT
 from multiple_testing import scan_summary
 
@@ -69,13 +73,13 @@ def beta_chart(res, se_col, title):
 try:
     df = load()
 except FileNotFoundError:
-    st.error(f"{OUT.name}/final_rows.csv not found. Run `python run_all.py{' --ornn' if ORNN else ''}` first.")
+    st.error(f"{OUT.name}/final_rows.csv not found. Run `python code/run_all.py{' --ornn' if ORNN else ''}` first.")
     st.stop()
 
 try:
     allb = load_betas()
 except FileNotFoundError:
-    st.error(f"{OUT.name}/compute_betas.csv not found. Run `python run_all.py{' --ornn' if ORNN else ''}` first.")
+    st.error(f"{OUT.name}/compute_betas.csv not found. Run `python code/run_all.py{' --ornn' if ORNN else ''}` first.")
     st.stop()
 
 is_fake = (df["gpu_source"] == "FAKE").any()

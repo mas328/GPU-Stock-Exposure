@@ -3,7 +3,7 @@
 Ornn's data is private: no price levels or changes, and nothing that plots them, may be committed.
 So this is an allow-list. final_rows.csv (gpu_price, d_gpu), the price charts, the scatter plots
 and the rolling-correlation figure stay in outputs_private/.
-Run by `python run_all.py --ornn`.
+Run by `python code/run_all.py --ornn`.
 """
 import shutil
 import subprocess
@@ -33,4 +33,4 @@ betas.to_csv(DEST / "compute_betas.csv", index=False)
 for name in FILES:
     shutil.copy(OUT / name, DEST / name)
 print(f"Exported {len(FILES) + 1} estimate-only files to {DEST.name}/")
-subprocess.run([sys.executable, HERE / "make_result_graphs.py"], check=True)
+subprocess.run([sys.executable, HERE / "code" / "make_result_graphs.py"], check=True)

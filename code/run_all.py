@@ -1,7 +1,7 @@
 """Rebuild every table and figure from the raw inputs, from scratch.
 
-Run from the repo root:  python run_all.py          FAKE GPU data -> outputs/
-                         python run_all.py --ornn   private Ornn data -> outputs_private/ (ignored),
+Run from the repo root:  python code/run_all.py          FAKE GPU data -> outputs/
+                         python code/run_all.py --ornn   private Ornn data -> outputs_private/ (ignored),
                                                     estimates only -> results_ornn/ (committed)
 
 Deletes outputs/ and reruns each step in order. Stops at the first step that fails.
@@ -18,7 +18,7 @@ import os
 
 from gpu_data import ORNN, OUT, verify_ornn_files
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 
 STEPS = [
     ("gpu_timing.py", "self-check of the shared GPU timing rule"),
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     OUT.mkdir()
     for script, makes in STEPS:
         print(f"\n=== {script}: {makes}", flush=True)
-        subprocess.run([sys.executable, script], cwd=HERE, check=True, env=env)
+        subprocess.run([sys.executable, HERE / "code" / script], cwd=HERE, check=True, env=env)
     print(f"\nDone. Outputs in {OUT.relative_to(HERE)}/:")
     for f in sorted(OUT.iterdir()):
         print("  ", f.name)

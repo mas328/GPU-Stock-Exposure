@@ -1,6 +1,6 @@
 """Presentation graphs 1-5 from the estimate-only tables in results_ornn/ (no GPU prices needed).
 
-Run from the repo root:  python make_result_graphs.py   (also run by export_results.py)
+Run from the repo root:  python code/make_result_graphs.py   (also run by export_results.py)
 """
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-DIR = Path(__file__).resolve().parent / "results_ornn"
+DIR = Path(__file__).resolve().parent.parent / "results_ornn"
 GROUPS = {"Chips / compute sellers": ["NVDA", "AMD", "IREN", "ORCL"], "Compute buyers": ["META", "ADBE"],
           "Power / infrastructure": ["VST", "VRT"], "Controls": ["KO", "PG"]}
 ORDER = [t for g in GROUPS.values() for t in g]

@@ -27,13 +27,13 @@ We examine whether changes in GPU rental prices are associated with stock return
 
 Our pipeline has four main steps:
 
-1. **Prepping the Data:** Use the data-processing script (`poc.py`) to calculate the adjusted stock returns and combine them with the GPU price changes, market returns, and the risk-free rate. We use actual trading-day stock returns and align the GPU price changes to the same intervals. This incorporates weekend GPU movements into the next trading-day observation. Then, it replaces the current fake GPU data with the real Ornn data before coming to conclusions.
+1. **Prepping the Data:** Use the data-processing script (`code/poc.py`) to calculate the adjusted stock returns and combine them with the GPU price changes, market returns, and the risk-free rate. We use actual trading-day stock returns and align the GPU price changes to the same intervals. This incorporates weekend GPU movements into the next trading-day observation. Then, it replaces the current fake GPU data with the real Ornn data before coming to conclusions.
 
 2. **Estimate Stock Exposure:** Run a separate regression for each stock to measure its relationship against each GPU rental-price index, controlling for market movements. Then compare the results across suppliers, buyers, infrastructure companies, and the ten comparison firms.
 
 3. **Explore Relationships:** Create price charts, scatterplots, and daily, five-day, and rolling correlations across the six GPU indexes. Use lead-lag analysis to explore whether GPU price changes precede or follow stock returns. These analyses identify associations rather than establish causation.
 
-4. **Reproduce and Present:** Use the pipeline runner (`run_all.py`) to regenerate the analysis tables and figures, then display the results in the Streamlit dashboard.
+4. **Reproduce and Present:** Use the pipeline runner (`code/run_all.py`) to regenerate the analysis tables and figures, then display the results in the Streamlit dashboard.
 
 ## Threats and checks
 

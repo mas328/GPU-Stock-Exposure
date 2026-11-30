@@ -14,7 +14,7 @@ Method (from the metadata):
     Those imputed prices use a LATER close, so they are for charts only, never for returns.
 
 Not part of run_all.py (needs the network); the committed files are what the pipeline uses.
-Run from the repo root:  python pull_stock_prices.py [--out-dir DIR]
+Run from the repo root:  python code/pull_stock_prices.py [--out-dir DIR]
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ import pandas as pd
 import pandas_market_calendars as mcal
 import yfinance as yf
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 TICKERS = ["NVDA", "IREN", "ORCL", "AMD", "META", "ADBE", "VST", "VRT", "KO", "PG"]
 START, END = "2023-12-12", "2026-11-05"
 

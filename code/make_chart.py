@@ -1,6 +1,6 @@
 """Compare cumulative % change of tech stocks vs GPU compute prices.
 
-Usage:  python make_chart.py [--stocks PATH] [--ornn] [--start YYYY-MM-DD]
+Usage:  python code/make_chart.py [--stocks PATH] [--ornn] [--start YYYY-MM-DD]
                              [--end YYYY-MM-DD] [--no-average] [--out-dir DIR]
 
 Inputs (defaults, relative to this script):
@@ -25,7 +25,7 @@ import plotly.graph_objects as go
 from gpu_data import GPU_DIR, ORNN, OUT, read_all_gpus
 from gpu_timing import PRIMARY_RULE, RULES, map_gpu_to_trading_day
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 STOCK_COLORS = {  # sellers blue, buyers purple, power/infra green, controls gray
     "NVDA": "#08519c", "IREN": "#2171b5", "ORCL": "#4292c6", "AMD": "#6baed6",
     "META": "#54278f", "ADBE": "#807dba",

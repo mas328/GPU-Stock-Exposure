@@ -5,7 +5,7 @@ auto_adjust=True (splits and dividends), field Close, same requested window as t
 Used by poc.py as controls, so a compute beta is not just a Nasdaq/AI factor (instructor audit A3).
 
 Not part of run_all.py (it needs the network); the output is committed so the pipeline runs offline.
-Run from the repo root:  python pull_etf_prices.py
+Run from the repo root:  python code/pull_etf_prices.py
 Writes: data/prices_adjusted/etf_adjusted_closing_prices_trading_days.csv  (date, QQQ, SMH)
         data/prices_adjusted/etf_adjusted_close_metadata.json
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 OUT_DIR = HERE / "data/prices_adjusted"
 STOCKS_CSV = OUT_DIR / "stock_adjusted_closing_prices_trading_days.csv"
 TICKERS = ["QQQ", "SMH"]

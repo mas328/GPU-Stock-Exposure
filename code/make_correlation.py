@@ -7,7 +7,7 @@ Panel 3 is an EXPLORATORY scan (10 stocks x 41 lags), not the main test (see REA
 Its "best lag" is corrected for the number of correlations searched (multiple_testing.py):
 a simulated family-wise 95% band and a Bonferroni band are drawn and written to
 outputs/leadlag_scan_test.csv.
-Usage: python make_correlation.py"""
+Usage: python code/make_correlation.py"""
 from pathlib import Path
 import matplotlib.pyplot as plt, numpy as np, pandas as pd
 from make_chart import load_stocks, build, STOCK_COLORS, HERE

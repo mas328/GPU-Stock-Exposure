@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 ORNN = "--ornn" in sys.argv or os.environ.get("GPU_DATA", "").lower() == "ornn"
 SOURCE = "Ornn" if ORNN else "FAKE"
 GPU_DIR = (Path(os.environ.get("ORNN_DATA_DIR") or HERE / "data/ornn").expanduser() if ORNN

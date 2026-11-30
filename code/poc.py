@@ -6,7 +6,7 @@ Real:  stock returns (Yahoo Finance adjusted close, committed in data/prices_adj
 GPU:   by default the FAKE series (data/ornn_FAKE/): rows are labelled gpu_source=FAKE and the
        betas are placeholders. With --ornn, the private Ornn files (gpu_data.py).
 
-Run from the repo root:  python poc.py [--ornn]    (--ornn writes to outputs_private/)
+Run from the repo root:  python code/poc.py [--ornn]    (--ornn writes to outputs_private/)
 Writes: outputs/final_rows.csv     one row = one stock on one trading day (primary timing rule)
         outputs/compute_betas.csv  one row = one stock x timing rule x specification
 """
@@ -25,7 +25,7 @@ import statsmodels.api as sm
 from gpu_data import ORNN, OUT, SOURCE as GPU_SOURCE, read_gpu
 from gpu_timing import PRIMARY_RULE, RULES, gpu_source_date, map_gpu_to_trading_day
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 PRICES_CSV = HERE / "data/prices_adjusted/stock_adjusted_closing_prices_trading_days.csv"
 PRIMARY_GPU = "H100"                                                   # primary series
 ETF_CSV = HERE / "data/prices_adjusted/etf_adjusted_closing_prices_trading_days.csv"
@@ -47,7 +47,7 @@ assert ret["ret"].abs().max() < 1, "a daily return of 100%+ usually means a bad 
 
 # 2. Fama-French market factor + risk-free (real); French publishes percent.
 # Pinned (audit A4): read the committed copy in data/ff_factors/ so every run uses the same
-# vintage. Download only if that copy is missing or with `python poc.py --refresh-ff`, which
+# vintage. Download only if that copy is missing or with `python code/poc.py --refresh-ff`, which
 # overwrites it and records the pull date and last date in ff_factors_metadata.json.
 if "--refresh-ff" in sys.argv or not FF_CSV.exists():
     with urllib.request.urlopen(FF_URL, timeout=60) as r:

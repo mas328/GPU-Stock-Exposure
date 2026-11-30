@@ -18,7 +18,7 @@ import pandas as pd
 
 from gpu_data import GPU_DIR, ORNN, OUT
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent   # repo root
 TICKER, DAY = "NVDA", pd.Timestamp("2025-03-10")          # a Monday inside the sample
 TOL = 1e-10
 
