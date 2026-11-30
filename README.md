@@ -1,6 +1,6 @@
 # Presentation website
 
-Six scenes, about 8 minutes. Static HTML, CSS and JavaScript: no server, libraries, API keys or
+Two views. **Present** is a three-slide pitch of about 4 minutes: setup, approach, results. **Explore** is the full interactive record for someone with more time. Static HTML, CSS and JavaScript: no server, libraries, API keys or
 network requests. It shows estimates only; no Ornn price series is in this folder.
 
 ## Launch
@@ -18,16 +18,16 @@ then open http://localhost:8731.
 
 | Key | Action |
 |---|---|
-| Left / Right (or Page Up / Down) | Previous / next scene |
-| 1 to 6 | Jump to a scene |
+| Left / Right (or Page Up / Down) | Previous / next slide or page |
+| 1 to 3 (Explore: 1 to 7) | Jump to a slide or page |
 | H or Home | Restart |
 | F | Fullscreen |
 | N | Presenter notes (Esc closes) |
+| T | Results slide: switch between the two charts |
 
 Keys are ignored while typing in the search box or using the slider or company menu (click empty
 space first). The notes panel is visible on a mirrored screen; use **Open in separate window** and
-keep that window on your own display. **Explore** mode adds scene tabs and the Sources and method
-view. Talking points and timing: `PRESENTER_NOTES.md`.
+keep that window on your own display. Add `#explore` to the address to open straight into Explore. Talking points and timing: `PRESENTER_NOTES.md`.
 
 ## Update the results
 
