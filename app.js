@@ -293,7 +293,7 @@
       h("div", { class: "sources" },
         h("div", { class: "panel col" }, h("h3", {}, "Files behind the numbers"),
           h("table", {}, h("tbody", {}, files.map(([f, w]) => h("tr", {}, h("td", {}, h("code", {}, f)), h("td", {}, w))))),
-          h("p", { class: "small" }, "Repository (private; access required): ", h("a", { href: D.meta.repo, target: "_blank", rel: "noopener" }, D.meta.repo)),
+          h("p", { class: "small" }, "Repository: ", h("a", { href: D.meta.repo, target: "_blank", rel: "noopener" }, D.meta.repo)),
           h("p", { class: "small muted" }, "Stock and ETF returns: Yahoo Finance adjusted closes. Market factor and risk-free rate: Ken French data library. GPU rental prices: Ornn (private, not included in this site).")),
         h("div", { class: "panel col" }, h("h3", {}, "Method"), h("ul", { class: "clean" },
           h("li", {}, math("r − r_{f} = α + β_{mkt} Mkt + β_{gpu} ΔGPU + β_{ctrl} ETF + ε"), ". Daily OLS, one firm at a time."),
