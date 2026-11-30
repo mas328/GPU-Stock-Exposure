@@ -1,4 +1,5 @@
-/* Presentation logic: scenes, controls, navigation. Numbers come from window.DATA. */
+/* Two views of the same results. Present: a three-slide pitch (setup, approach, results).
+   Explore: the full interactive record, for someone with time to dig in. Numbers: window.DATA. */
 (function () {
   "use strict";
   const D = window.DATA, NOTES = window.NOTES, Charts = window.Charts;
@@ -12,8 +13,8 @@
   const MAIN = { rule: "same_day", spec: "+qqq", se: "hc1" };
   const fresh = () => Object.assign({ group: "all", sort: "group", search: "", view: "coef" }, MAIN);
 
-  const S = Object.assign({ scene: 0, mode: "present", selected: "NVDA", company: "NVDA", guess: null,
-    step: 1, slope: .6, shock: 10 }, fresh());
+  const S = Object.assign({ slide: 0, page: 0, mode: "present", selected: "NVDA", company: "NVDA", guess: null,
+    step: 1, slope: .6, shock: 10, pitchRule: MAIN.rule, pitchPick: null }, fresh());
 
   /* ---------- helpers ---------- */
   function h(tag, attrs, ...kids) {
@@ -75,17 +76,6 @@
   }
 
   /* ---------- scenes ---------- */
-  function sceneQuestion() {
-    return [h("div", { class: "hero" },
-      h("div", { class: "row" }, h("span", { class: "badge real" }, "FIN331"), h("span", { class: "muted small" }, "Drew Hetzer · Matt Stugart · Cullen Kingston")),
-      h("h1", {}, "When renting a GPU gets more expensive, ", h("em", {}, "whose stock wins or loses?")),
-      h("p", { class: "muted" }, "Do changes in GPU rental prices help explain stock returns after accounting for broader market and technology-stock movements?"),
-      h("h3", {}, "Your guess: which group is most exposed?"),
-      h("div", { class: "poll" }, D.groups.map(g => h("button", { "data-key": "guess:" + g.id, "aria-pressed": String(S.guess === g.id),
-        onclick: () => { S.guess = g.id; render(); } }, chip(g), h("small", {}, `${g.tickers.length} companies`)))),
-      h("p", { class: "muted small", "aria-live": "polite" }, S.guess ? `Locked in: ${D.groups.find(g => g.id === S.guess).name}. We will come back to it.` : "Show of hands, then click the room's choice."))];
-  }
-
   function sceneCompanies() {
     const t = S.company, c = D.companies[t], g = GROUP_OF[t];
     return [h("div", { class: "row between" }, h("h2", {}, "Four groups, four different stories"),
@@ -174,7 +164,7 @@
       const plot = Charts.coefPlot(box, DOMAIN, pick);
       const data = rows.map(t => {
         const e = estimate(t); if (!e) return null;
-        return { t, group: GROUP_OF[t], b: e.b, lo: e.lo, hi: e.hi, ref: S.scene === 4 && !isMain() ? estimate(t, MAIN.rule, MAIN.spec)?.b ?? null : null };
+        return { t, group: GROUP_OF[t], b: e.b, lo: e.lo, hi: e.hi, ref: S.page === SENSITIVITY && !isMain() ? estimate(t, MAIN.rule, MAIN.spec)?.b ?? null : null };
       }).filter(Boolean);
       if (previous.size) animateFrom(plot, data); else plot.update(data, { selected: S.selected });
       previous = new Map(data.map(d => [d.t, d]));
@@ -306,9 +296,102 @@
           h("li", {}, `FAKE pipeline check (made-up GPU prices, not a finding): ${D.fakeCheck.hc1} of ${D.fakeCheck.firms} pass 5% with HC1, ${D.fakeCheck.hac} with HAC, where the true relationship is zero.`))))];
   }
 
-  const SCENES = [["The question", sceneQuestion], ["The companies", sceneCompanies], ["How we test it", sceneMethod],
-    ["The results", sceneResults], ["Does the answer change?", sceneSensitivity], ["What does it mean?", sceneMeaning]];
-  const SOURCES = 6;
+  /* ---------- the pitch (Present mode) ---------- */
+  const GROUP_IDEA = { sell: "Higher rents could help them", buy: "Higher rents could hurt them",
+    power: "They supply the datacenters", control: "Should show no link" };
+
+  function pitchSetup() {
+    return [h("div", { class: "slide" },
+      h("p", { class: "kicker" }, "The setup"),
+      h("h1", {}, "When GPU rents change, ", h("em", {}, "do stocks move?")),
+      h("p", { class: "lead" }, "Renting GPUs is a key cost of AI. We tested four kinds of companies."),
+      h("div", { class: "cards four" }, D.groups.map(g => h("div", { class: "stat group-card", style: `border-top-color:${g.color}` },
+        h("h3", {}, chip(g)), h("div", { class: "count" }, `${g.tickers.length} companies`),
+        h("p", { class: "idea" }, GROUP_IDEA[g.id]), h("p", {}, g.tickers.slice(0, 3).join(" · "))))),
+      h("p", { class: "muted small" }, "Drew Hetzer · Matt Stugart · Cullen Kingston · FIN331"))];
+  }
+
+  function pitchApproach() {
+    const card = (n, title, body) => h("div", { class: "stat step" }, h("div", { class: "badge-num" }, String(n)), h("h3", {}, title), h("p", {}, body));
+    return [h("div", { class: "slide approach" },
+      h("p", { class: "kicker" }, "Our approach"),
+      h("h1", { class: "mid" }, "One simple test per company"),
+      h("div", { class: "cards three" },
+        card(1, "Match the days", `Daily stock returns and Ornn's H100 rental price: ${D.meta.days} trading days, ${D.meta.start} to ${D.meta.end}.`),
+        card(2, "Strip out the market", "Remove what the overall market and the Nasdaq-100 already explain."),
+        card(3, "Ask what is left", "Does the stock still move with the GPU price? We call that number its compute beta.")),
+      h("div", { class: "formula" },
+        h("div", { class: "eq", role: "img", "aria-label": "Stock excess return equals alpha, plus beta 1 times market, plus beta 2 times GPU price change, plus beta 3 times Nasdaq-100, plus error" },
+          h("span", {}, "Stock excess return"), " = α + ", math("β_{1}"), " × Market + ",
+          h("mark", {}, math("β_{2}"), " × GPU price change"), " + ", math("β_{3}"), " × Nasdaq-100 + error"),
+        h("p", { class: "small muted" }, h("strong", {}, math("β_{2}"), " is the compute beta: what we test."),
+          " Daily, one regression per company. Stock, market and Nasdaq-100 returns are net of the risk-free rate.")),
+      h("div", { class: "punch" }, h("strong", {}, "Compute beta of zero = no link."), " If its range of plausible values includes zero, we can't tell it apart from no link."))];
+  }
+
+  // Results slide: the same chart under the two prespecified timing rules. Its own state, so the
+  // Explore controls never change what is presented.
+  function pitchResult() {
+    const rule = S.pitchRule, later = rule === "next_day", chance = (.05 * ALL.length).toFixed(1);
+    const pass = significant(rule, MAIN.spec, MAIN.se), controls = pass.filter(t => GROUP_OF[t].id === "control");
+    const mainPass = significant(MAIN.rule, MAIN.spec, MAIN.se), both = pass.filter(t => mainPass.includes(t));
+    const box = h("div", { class: "chartbox grow" });
+    // shown in points of stock return for a 10% GPU price rise: beta x 10
+    const K = 10, pick = t => { S.pitchPick = S.pitchPick === t ? null : t; render(); };
+    queueMicrotask(() => Charts.pitch(box, ALL.map(t => {
+      const e = estimate(t, rule, MAIN.spec, MAIN.se), main = later ? estimate(t, MAIN.rule, MAIN.spec, MAIN.se) : null;
+      return e && { t, group: GROUP_OF[t], b: e.b * K, lo: e.lo * K, hi: e.hi * K, pass: pass.includes(t), ref: main ? main.b * K : null };
+    }).filter(Boolean), [DOMAIN[0] * K, DOMAIN[1] * K], { selected: S.pitchPick, onPick: pick }));
+    const chosen = S.pitchPick;
+    const describe = (t, r) => {
+      const e = estimate(t, r, MAIN.spec, MAIN.se);
+      return e ? `${signed(e.b * K, 2)} points (range ${signed(e.lo * K, 2)} to ${signed(e.hi * K, 2)}, p = ${e.p.toFixed(2)})` : "unavailable";
+    };
+    return [h("div", { class: "row between" },
+        h("h1", { class: "mid" }, `${later ? "One day later" : "Results"}: ${ALL.length - pass.length} of ${ALL.length} show no clear link`),
+        h("div", { class: "toggle", role: "group", "aria-label": "Chart" }, [["same_day", "Main test"], ["next_day", "One day later"]].map(([value, name]) =>
+          h("button", { "data-key": "pitch:" + value, "aria-pressed": String(rule === value), onclick: () => { S.pitchRule = value; render(); } }, name)))),
+      chosen
+        ? h("p", { class: "detail-line", "aria-live": "polite" }, h("strong", {}, `${chosen} · ${D.companies[chosen].name}. `),
+            `Main test: ${describe(chosen, "same_day")}. One day later: ${describe(chosen, "next_day")}.`)
+        : h("p", { class: "lead" }, later ? "Each GPU price is matched to the next trading day. " : "",
+            h("strong", {}, "A line crossing zero means no clear link.")),
+      h("p", { class: "chart-key" }, "Dot = estimate · Line = 95% range · Dashed = group average (not tested)",
+        later ? " · Hollow = main test" : "", " · Click a company for its numbers"),
+      box,
+      h("div", { class: "punch", "aria-live": "polite" }, later
+        ? [h("div", {}, `Different companies clear zero: ${pass.join(", ")}. Only ${both.join(", ") || "none"} does in both charts.`),
+           h("div", {}, h("strong", {}, `${pass.length} against about ${chance} expected by luck, and the names change. No stable pattern.`))]
+        : [h("div", {}, `The ${pass.length} exceptions compare with about ${chance} expected by luck, and ${controls.length} are ${controls.map(t => D.companies[t].name).join(" and ")}.`),
+           h("div", {}, h("strong", {}, "Bottom line: no convincing evidence that GPU rents move these stocks. That is not proof of zero."))])];
+  }
+
+  /* ---------- Explore: the long-form record ---------- */
+  function pageOverview() {
+    const blob = path => `${D.meta.repo}/blob/main/${path}`;
+    const stops = [[1, "Companies", "Who is in the study, and why."], [2, "Method", "The regression, one term at a time."],
+      [3, "Results", "Every estimate and interval. Filter, search, compare."], [4, "Sensitivity", "Other controls, timing and lead/lag."],
+      [5, "Calculator", "What a price change would imply for one stock."], [6, "Sources & method", "Files, definitions and limits."]];
+    const record = [["README.md", "Project summary, how to run, threats to validity"], ["PROPOSAL.md", "Original research plan"],
+      ["specs_tried.md", "Every specification we ran"], ["audits/05_audit_response.md", "Response to the latest audit"],
+      ["STATUS.md", "Where we started and where we are"]];
+    return [h("h2", {}, "Do GPU rental prices help explain stock returns?"),
+      h("p", {}, `We found no convincing evidence: ${significant(MAIN.rule, MAIN.spec, "hc1").length} of ${ALL.length} companies pass 5% in the main test, about ${(.05 * ALL.length).toFixed(1)} expected by chance. That is not proof of zero exposure.`),
+      h("div", { class: "sources" },
+        h("div", { class: "panel col" }, h("h3", {}, "Look around (about 20 minutes)"),
+          h("div", { class: "stops" }, stops.map(([i, name, what]) => h("button", { "data-key": "stop:" + i, onclick: () => go(i) }, h("strong", {}, name), h("span", {}, what))))),
+        h("div", { class: "panel col" }, h("h3", {}, "The record"),
+          h("table", {}, h("tbody", {}, record.map(([f, what]) => h("tr", {}, h("td", {}, h("a", { href: blob(f), target: "_blank", rel: "noopener" }, f)), h("td", {}, what))))),
+          h("p", { class: "small muted" }, "Links open GitHub and need a connection; everything else on this site works offline.")))];
+  }
+
+  const SLIDES = [["Setup", pitchSetup], ["Approach", pitchApproach], ["Results", pitchResult]];
+  const PAGES = [["Overview", pageOverview], ["Companies", sceneCompanies], ["Method", sceneMethod], ["Results", sceneResults],
+    ["Sensitivity", sceneSensitivity], ["Calculator", sceneMeaning], ["Sources & method", sceneSources]];
+  const RESULTS = 3, SENSITIVITY = 4;
+  const talk = () => S.mode === "present";
+  const list = () => (talk() ? SLIDES : PAGES);
+  const index = () => (talk() ? S.slide : S.page);
 
   /* ---------- rendering & navigation ---------- */
   function pick(t) { S.selected = S.company = t; render(); }
@@ -317,22 +400,23 @@
     const active = document.activeElement;
     const focusKey = active && (active.dataset?.key || active.getAttribute?.("data-t"));
     const focusId = active && active.id, caret = focusId === "search" ? active.selectionStart : null;
-    const i = S.scene;
-    const title = i === SOURCES ? "Sources and method" : SCENES[i][0];
-    $("sceneTitle").textContent = i === SOURCES ? title : `${i + 1} / ${SCENES.length} · ${title}`;
-    $("scene").replaceChildren(...(i === SOURCES ? sceneSources() : SCENES[i][1]()).filter(Boolean));
-    $("modePresent").setAttribute("aria-pressed", String(S.mode === "present"));
-    $("modeExplore").setAttribute("aria-pressed", String(S.mode === "explore"));
-    $("stage").classList.toggle("explore", S.mode === "explore");
-    $("exploreNav").hidden = S.mode !== "explore";
-    $("exploreNav").replaceChildren(...[...SCENES.map(s => s[0]), "Sources & method"].map((name, j) =>
-      h("button", { "data-key": "nav:" + j, "aria-pressed": String(i === j), onclick: () => go(j) }, name)));
-    $("progress").replaceChildren(...SCENES.map(([name], j) => h("button", { "data-key": "dot:" + j, "aria-label": `Scene ${j + 1}: ${name}`,
-      "aria-current": i === j ? "step" : false, "aria-pressed": String(i === j), onclick: () => go(j) }, String(j + 1))));
+    const i = index(), pages = list(), name = pages[i][0];
+    $("sceneTitle").textContent = talk() ? `${i + 1} / ${pages.length} · ${name}` : name;
+    $("stage").classList.toggle("explore", !talk());
+    $("stage").classList.toggle("present", talk());
+    $("scene").replaceChildren(...pages[i][1]().filter(Boolean));
+    $("modePresent").setAttribute("aria-pressed", String(talk()));
+    $("modeExplore").setAttribute("aria-pressed", String(!talk()));
+    $("exploreNav").hidden = talk();
+    $("exploreNav").replaceChildren(...PAGES.map(([title], j) =>
+      h("button", { "data-key": "nav:" + j, "aria-pressed": String(S.page === j), onclick: () => go(j) }, title)));
+    $("progress").replaceChildren(...(talk() ? SLIDES.map(([title], j) => h("button", { "data-key": "dot:" + j, "aria-label": `Slide ${j + 1}: ${title}`,
+      "aria-current": i === j ? "step" : false, "aria-pressed": String(i === j), onclick: () => go(j) }, String(j + 1))) : []));
     $("prev").disabled = i === 0;
-    $("next").disabled = i >= SCENES.length - 1 && i !== SOURCES;
-    $("next").textContent = i === SOURCES ? "Back to talk →" : "Next →";
-    $("reset").hidden = !(S.mode === "explore" || i === 3 || i === 4);
+    $("next").disabled = i === pages.length - 1;
+    $("reset").hidden = talk() || !(i === RESULTS || i === SENSITIVITY);
+    $("notesBtn").hidden = !talk();
+    if (!talk()) $("notes").hidden = true;
     renderNotes();
     // keep keyboard focus where it was after redrawing
     if (focusId === "search" && $("search")) { $("search").focus(); $("search").setSelectionRange(caret, caret); }
@@ -341,22 +425,17 @@
   }
 
   function go(i) {
-    const next = Math.max(0, Math.min(i, S.mode === "explore" ? SOURCES : SCENES.length - 1));
-    if (next !== S.scene) previous = new Map();
-    S.scene = next;
-    // in the guided talk, the results scene always shows the prespecified model
-    if (S.mode === "present" && next === 3) Object.assign(S, { rule: MAIN.rule, spec: MAIN.spec });
-    history.replaceState(null, "", "#" + (next + 1));
+    const next = Math.max(0, Math.min(i, list().length - 1));
+    if (next !== index()) previous = new Map();
+    if (next !== index()) { S.pitchRule = MAIN.rule; S.pitchPick = null; }   // each visit starts clean
+    if (talk()) S.slide = next; else S.page = next;
+    history.replaceState(null, "", talk() ? "#" + (next + 1) : "#explore/" + (next + 1));
     render();
   }
-  function setMode(mode) {
-    S.mode = mode;
-    if (mode === "present" && S.scene === SOURCES) S.scene = SCENES.length - 1;
-    go(S.scene);
-  }
+  function setMode(mode) { S.mode = mode; previous = new Map(); go(index()); }
   function reset() { Object.assign(S, fresh()); S.shock = 10; render(); }
   function restart() {
-    Object.assign(S, fresh(), { scene: 0, mode: "present", selected: "NVDA", company: "NVDA", guess: null, step: 1, slope: .6, shock: 10 });
+    Object.assign(S, fresh(), { slide: 0, page: 0, mode: "present", selected: "NVDA", company: "NVDA", guess: null, step: 1, slope: .6, shock: 10, pitchRule: MAIN.rule, pitchPick: null });
     previous = new Map(); started = null; go(0);
   }
 
@@ -364,7 +443,7 @@
   let popup = null, started = null;
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   function notesContent() {
-    const i = Math.min(S.scene, NOTES.length - 1), n = NOTES[i];
+    const i = Math.min(S.slide, NOTES.length - 1), n = NOTES[i];
     const before = NOTES.slice(0, i).reduce((a, x) => a + x.seconds, 0);
     return { title: `${i + 1}. ${n.title}`, points: n.points,
       time: `About ${mmss(n.seconds)} · finish by ${mmss(before + n.seconds)}` + (started ? ` · elapsed ${mmss((Date.now() - started) / 1000)}` : " · timer starts at first Next") };
@@ -392,7 +471,7 @@
     const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     p?.catch(() => { $("fullscreen").textContent = "Fullscreen unavailable"; });
   }
-  function step(d) { if (!started && d > 0) started = Date.now(); if (S.scene === SOURCES) go(SCENES.length - 1); else go(Math.min(S.scene + d, SCENES.length - 1)); }
+  function step(d) { if (talk() && !started && d > 0) started = Date.now(); go(index() + d); }
 
   $("prev").onclick = () => step(-1);
   $("next").onclick = () => step(1);
@@ -415,9 +494,10 @@
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step(-1); }
     else if (k === "h" || e.key === "Home") restart();
     else if (k === "f") toggleFullscreen();
-    else if (k === "n") toggleNotes();
+    else if (k === "n" && talk()) toggleNotes();
+    else if (k === "t" && talk() && index() === SLIDES.length - 1) { S.pitchRule = S.pitchRule === "same_day" ? "next_day" : "same_day"; render(); }
     else if (e.key === "Escape") toggleNotes(false);
-    else if (/^[1-6]$/.test(e.key)) go(Number(e.key) - 1);
+    else if (/^[1-7]$/.test(e.key) && Number(e.key) <= list().length) go(Number(e.key) - 1);
   });
 
   function fit() {
@@ -426,7 +506,9 @@
   }
   addEventListener("resize", fit);
   fit();
-  const start = Number(location.hash.slice(1));
-  if (start >= 1 && start <= 6) S.scene = start - 1;
+  // links: #2 opens slide 2; #explore or #explore/4 opens the full record
+  const link = location.hash.match(/^#(?:(explore)(?:\/(\d))?|(\d))$/);
+  if (link && link[1]) { S.mode = "explore"; S.page = Math.min(Math.max(Number(link[2] || 1), 1), PAGES.length) - 1; }
+  else if (link) S.slide = Math.min(Math.max(Number(link[3]), 1), SLIDES.length) - 1;
   render();
 })();

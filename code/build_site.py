@@ -135,39 +135,25 @@ top = primary.loc[primary["b_gpu"].abs().idxmax()]
 point_hits = sum(abs(v) > leadlag["pointBand"] for row in leadlag["corr"].values() for v in row)
 
 NOTES = [
-    ("The question", 45, [
-        "Ask: if renting a GPU gets more expensive, whose stock should move?",
-        "Take a show of hands for one of the four groups and click the winner. We return to it at the end.",
-        "Who would care: investors, firms hedging compute costs, and Ornn, which publishes GPU rental prices."]),
-    ("The companies", 70, [
-        f"{len(tickers)} firms in four fixed groups, chosen before the expanded sample was estimated.",
-        "Click one seller (NVDA), one buyer (META), one infrastructure firm (VRT) and one comparison firm (KO).",
-        "Cloud providers both buy and sell compute; we classify them as sellers.",
-        "The list was picked with hindsight about who is in the AI trade. Say so."]),
-    ("How we test it", 90, [
-        "Reveal the equation one term at a time.",
-        "Compute beta: how a stock's daily excess return moves with the GPU price change, holding the market and QQQ fixed.",
-        f"One regression per firm, {n} trading days, {start} to {end}. The window is where every input overlaps.",
-        "The animation is synthetic. It illustrates a slope; it is not our data.",
-        "The prespecified test: H100, same-day timing, market plus QQQ."]),
-    ("The results", 120, [
-        f"Read the zero line first. {len(hc1)} of {len(tickers)} firms pass 5% with HC1 ({', '.join(hc1)}); {len(hac)} with HAC ({', '.join(hac)}).",
-        f"With {len(tickers)} tests we would expect about {0.05 * len(tickers):.1f} to pass by chance.",
-        "The firms that pass under both are comparison firms, the opposite of an exposure story.",
-        f"Largest estimate in size: {top.ticker}, {top.b_gpu:+.3f}. Click it and read its interval.",
-        "Switch HC1 to HAC so the class sees which results are fragile."]),
-    ("Does the answer change?", 100, [
-        "Switch to market-only, then SMH. Hollow markers show the main specification.",
-        f"Switch timing: {flips} of {len(tickers)} market-only estimates change sign.",
-        "Timing matters because Ornn has not confirmed when each price is published, and a dated price mostly measures the day before.",
-        f"Lead/lag: {point_hits} of {leadlag['nTests']} correlations pass the single-test band (about {0.05 * leadlag["nTests"]:.1f} expected by chance); the largest, {leadlag['maxAbs']:.3f}, is below the {leadlag['fwBand']:.3f} band that accounts for all tests."]),
-    ("What does it mean?", 55, [
-        "Move the slider on one firm. Beta times the hypothetical price change gives percentage points of excess return.",
-        "It is a model-implied association with controls held fixed, not a forecast or a causal effect.",
-        "Conclusion: no convincing evidence that daily H100 price changes help explain these stock returns. That is not proof of zero exposure.",
-        "Return to the audience's guess."]),
+    ("Setup", 60, [
+        "Renting GPUs is a key cost of AI. When that price changes, do stocks move?",
+        f"{len(tickers)} companies in four groups. Sellers might gain from higher rents and buyers might lose.",
+        "The consumer companies are a check: we expect no link for them."]),
+    ("Approach", 60, [
+        f"Match daily stock returns to Ornn's H100 rental price over {n} trading days.",
+        "For each company, remove what the market and the Nasdaq-100 explain, then see if it moves with GPU price.",
+        "That number is the compute beta. Zero means no link. We fixed this test before running it on real prices.",
+        "Formula, about 15 seconds: beta 2 asks whether the stock moves with the GPU price after the market and Nasdaq-100 are accounted for."]),
+    ("Results", 120, [
+        "Pause on the chart. The axis is the stock move for a 10% GPU price rise. Grey lines cross zero.",
+        "Optional: click a company to show its numbers under both timings; click it again to clear.",
+        f"Only {', '.join(hc1)} clear it. Chance alone would give about {0.05 * len(tickers):.1f}.",
+        "Two of them are a soft-drink company and a household-products company, which should have little to do with GPUs. MRVL's link is negative.",
+        "Close: no convincing evidence that GPU rents move these stocks. Not proof of zero: about two years, one AI boom, daily data.",
+        "Press T (or click One day later) to show the second chart: different companies clear zero. Press T again to return.",
+        f"If asked: stricter errors leave {', '.join(hac)}; {flips} of {len(tickers)} market-only estimates change sign with timing; Ornn has not confirmed publication time. Details are in Explore."]),
 ]
-assert sum(s for _, s, _ in NOTES) == 480
+assert sum(s for _, s, _ in NOTES) == 240
 
 (SITE / "data").mkdir(parents=True, exist_ok=True)
 (SITE / "data/results.js").write_text(
@@ -176,7 +162,7 @@ assert sum(s for _, s, _ in NOTES) == 480
 (SITE / "data/notes.js").write_text(
     "// Generated by code/build_site.py\nwindow.NOTES = "
     + json.dumps([{"title": t, "seconds": s, "points": p} for t, s, p in NOTES], indent=1) + ";\n")
-md = ["# Presenter notes: GPU Stock Exposure", "", "Total: about 8 minutes. Generated by `code/build_site.py`.", ""]
+md = ["# Presenter notes: GPU Stock Exposure", "", "Total: about 4 minutes. Generated by `code/build_site.py`.", ""]
 clock = 0
 for i, (title, secs, points) in enumerate(NOTES, 1):
     md += [f"## {i}. {title} ({secs // 60}:{secs % 60:02d}, ends at {(clock + secs) // 60}:{(clock + secs) % 60:02d})", ""]

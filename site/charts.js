@@ -156,5 +156,55 @@
     text(svg, W - 20, 34, "SYNTHETIC · NOT OUR DATA", { "text-anchor": "end", "font-size": 22, "font-weight": 800, style: "fill:#ffd166" });
   }
 
-  window.Charts = { coefPlot, heatmap, demo, markerSVG };
+  /* The pitch chart: all companies side by side, in percentage points of stock return for a 10%
+     GPU price rise (beta x 10). Intervals clear of zero are lit and labelled; dashed lines are group
+     averages; a hollow dot, if given, is the main-test estimate. Click a company for its numbers. */
+  function pitch(box, rows, domain, opts) {
+    const svg = el("svg", { role: "group", "aria-label": "Estimated stock move for a 10% GPU price rise, with 95% interval, by company. Intervals clear of zero: " +
+      rows.filter(r => r.pass).map(r => r.t).join(", ") });
+    box.replaceChildren(svg);
+    const W = box.clientWidth, H = box.clientHeight, left = 112, top = 58, bottom = 64;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const step = (W - left - 10) / rows.length;
+    const Y = v => top + (domain[1] - v) / (domain[1] - domain[0]) * (H - top - bottom);
+    const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+    for (let v = Math.ceil(domain[0] * 2) / 2; v <= domain[1] + 1e-9; v += .5) {
+      const zero = Math.abs(v) < 1e-9;
+      el("line", { x1: left, x2: W, y1: Y(v), y2: Y(v), stroke: zero ? "#ffffff" : "#222d49", "stroke-width": zero ? 3 : 1 }, svg);
+      text(svg, left - 14, Y(v) + 7, zero ? "0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1), { "text-anchor": "end", "font-size": 21, class: "tick" });
+    }
+    const mid = top + (H - top - bottom) / 2;
+    text(svg, 26, mid, "Stock move (% points) per +10% GPU price", { "text-anchor": "middle", "font-size": 19, class: "tick", transform: `rotate(-90 26 ${mid})` });
+    rows.forEach((r, i) => {
+      if (i && rows[i - 1].group === r.group) return;
+      const members = rows.filter(x => x.group === r.group), n = members.length, x = left + i * step;
+      el("rect", { x: x + 3, y: 6, width: n * step - 6, height: 6, rx: 3, fill: r.group.color }, svg);
+      text(svg, x + n * step / 2, 40, r.group.name, { "text-anchor": "middle", "font-size": 24, "font-weight": 700 });
+      const avg = members.reduce((a, m) => a + m.b, 0) / n;
+      el("line", { x1: x + 6, x2: x + n * step - 6, y1: Y(avg), y2: Y(avg), stroke: r.group.color, "stroke-width": 2.5, "stroke-dasharray": "9 6", opacity: .85 }, svg);
+    });
+    let run = 0;
+    rows.forEach((r, i) => {
+      const x = left + (i + .5) * step, color = r.pass ? r.group.color : "#7a86a3", sel = r.t === opts.selected;
+      const g = el("g", { class: "est" + (sel ? " sel" : ""), tabindex: 0, role: "button", "data-t": r.t,
+        "aria-label": `${r.t}: ${signed(r.b)} points, range ${signed(r.lo)} to ${signed(r.hi)}` }, svg);
+      el("rect", { class: "hit", x: x - step / 2 + 2, y: top, width: step - 4, height: H - top - 6, rx: 8,
+        style: r.pass && !sel ? "fill:rgba(255,209,102,.14)" : "" }, g);
+      el("line", { x1: x, x2: x, y1: Y(r.lo), y2: Y(r.hi), stroke: color, "stroke-width": r.pass ? 8 : 4 }, g);
+      [r.lo, r.hi].forEach(v => el("line", { x1: x - 8, x2: x + 8, y1: Y(v), y2: Y(v), stroke: color, "stroke-width": 3 }, g));
+      if (r.ref !== null) { const ghost = el("g", { transform: `translate(${x},${Y(r.ref)})` }, g); marker(r.group.shape, color, true, ghost, 7); }
+      const mark = el("g", { transform: `translate(${x},${Y(r.b)})` }, g);
+      marker(r.group.shape, color, false, mark, r.pass ? 13 : 9);
+      // two highlighted neighbours: drop the second label a line so the bold names don't collide
+      run = r.pass && i && rows[i - 1].pass ? run + 1 : 0;
+      const drop = run % 2 ? 24 : 0;
+      text(g, x, H - bottom + 40 + drop, r.t, { "text-anchor": "middle", "font-size": r.pass ? 21 : 17, "font-weight": r.pass ? 800 : 400,
+        style: r.pass ? "fill:#ffd166" : "fill:#aab6d3" });
+      if (r.pass) text(g, x, (r.b >= 0 ? Y(r.hi) - 12 : Y(r.lo) + 28) - (run % 2 ? 20 : 0), signed(r.b), { "text-anchor": "middle", "font-size": 20, "font-weight": 800, style: "fill:#ffd166" });
+      g.addEventListener("click", () => opts.onPick(r.t));
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onPick(r.t); } });
+    });
+  }
+
+  window.Charts = { coefPlot, heatmap, demo, markerSVG, pitch };
 })();
