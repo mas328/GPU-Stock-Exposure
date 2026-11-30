@@ -1,5 +1,7 @@
 # GPU-Stock-Exposure
 
+**Live presentation:** https://mas328.github.io/GPU-Stock-Exposure/
+
 **Team:** GPU Stock Exposure (Drew Hetzer, Matt Stugart, Cullen Kingston). Proposal:
 [`PROPOSAL.md`](PROPOSAL.md). Current status: [`STATUS.md`](STATUS.md).
 
@@ -48,7 +50,8 @@ python code/run_all.py          # deletes output_fakedata/, rebuilds every table
 
 ## Presentation website
 
-Open [`site/index.html`](site/index.html) in a browser (estimates only, works offline). Details:
+Live at https://mas328.github.io/GPU-Stock-Exposure/ (served from the `gh-pages` branch). To run it locally, open
+[`site/index.html`](site/index.html) in a browser (estimates only, works offline). Details:
 [`site/README.md`](site/README.md). Rebuild its data with `python code/build_site.py`.
 
 ## Running on the real Ornn data (team members)

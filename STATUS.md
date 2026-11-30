@@ -10,11 +10,12 @@ which stocks are exposed to GPU prices? Industry partner: Ornn. The Checkpoint 1
   evidence of a compute beta (README "Main test").
 - **Both runs reproduce.** `python code/run_all.py` (FAKE, anyone) and `--ornn` (team, private data)
   end with `code/hand_check.py`.
-- The Streamlit dashboard code was removed; a replacement presentation page (HTML) is still to do.
+- The Streamlit dashboard code was removed. Its replacement, the presentation website in `site/`,
+  is live at https://mas328.github.io/GPU-Stock-Exposure/.
 
 ## Next
 
-1. Build the HTML page for the Dec 1 presentation and link its URL in the README.
+1. Put the live URL in column G of the Team Projects sheet and rehearse the Dec 1 presentation.
 2. Review `audits/05_audit_response.md` as a team.
 3. Get Ornn's publication time for each daily price (open limitation).
 

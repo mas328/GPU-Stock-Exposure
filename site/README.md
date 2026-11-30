@@ -39,5 +39,9 @@ It reads the estimate files in `results_ornn/` and rewrites `data/` and the note
 files are not labelled `gpu_source=Ornn` or the company lists disagree. A few headlines in `app.js`
 and the notes state the current conclusion in words; reread them if the results change.
 
-The repository is private, so classmates cannot open its link. Publishing this folder to a public
-URL is a separate step and has not been done.
+Live copy: https://mas328.github.io/GPU-Stock-Exposure/, served from the `gh-pages` branch, which holds the contents of this
+folder. Changes on `main` do not update it; publish them (team members with write access) with:
+
+```bash
+git subtree push --prefix site https://github.com/mas328/GPU-Stock-Exposure.git gh-pages
+```

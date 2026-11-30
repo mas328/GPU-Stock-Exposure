@@ -59,7 +59,9 @@ Graphs: `results_ornn/graph1`–`graph5`.
   beta net of that ETF and is not interpreted (README "Main test"). For example, AMD is 2.26 in
   `base` and −2.23 in `+qqq`.
 - The correlation between `mkt_rf` and `ex_qqq` over the 569 days is **0.946** (README).
-- The presentation graphs show compute betas only. The dashboard the audit mentions has been removed.
+- The presentation graphs show compute betas only. The dashboard the audit mentions has been removed;
+  its replacement is the presentation website at https://mas328.github.io/GPU-Stock-Exposure/
+  (source in `site/`, estimates only).
 
 ## Still open (disclosed)
 
@@ -67,4 +69,3 @@ Graphs: `results_ornn/graph1`–`graph5`.
 |---|---|
 | **Publication time.** Ornn's 2026-11-29 export labels each price "24h window ending 12:00 AM ET" on its date. That describes the period measured. Ornn has not confirmed when the price is published, which `same_day` assumes is before that day's close. | README "Timing" |
 | **One-day offset.** The price dated D mostly measures rentals on D − 1, so the main test pairs day D returns with the previous day's rental activity. A same-period rule was not prespecified and has not been run. | README "Timing" |
-| **Presentation URL.** The Streamlit dashboard code was removed, and its replacement HTML page is not built yet. | `STATUS.md` |
