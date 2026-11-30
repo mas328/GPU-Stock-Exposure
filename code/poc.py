@@ -1,4 +1,4 @@
-"""Build the firm x day panel for the ten study stocks and estimate compute betas.
+"""Build the firm x day panel for the 30 study stocks and estimate compute betas.
 
 Real:  stock returns (Yahoo Finance adjusted close, committed in data/prices_adjusted/),
        QQQ and SMH returns (same source, pull_etf_prices.py), used as factor controls,
@@ -23,6 +23,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from gpu_data import ORNN, OUT, SOURCE as GPU_SOURCE, read_gpu
+from tickers import CONTROLS, TICKERS as STUDY_TICKERS
 from gpu_timing import PRIMARY_RULE, RULES, gpu_source_date, map_gpu_to_trading_day
 
 HERE = Path(__file__).resolve().parent.parent   # repo root
@@ -30,7 +31,6 @@ PRICES_CSV = HERE / "data/prices_adjusted/stock_adjusted_closing_prices_trading_
 PRIMARY_GPU = "H100"                                                   # primary series
 ETF_CSV = HERE / "data/prices_adjusted/etf_adjusted_closing_prices_trading_days.csv"
 MAIN_SPEC = "+qqq"   # prespecified main test (README "Main test"): H100, PRIMARY_RULE, +QQQ
-CONTROLS = ["KO", "PG"]                                                # no compute exposure
 FF_URL = ("https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
           "F-F_Research_Data_Factors_daily_CSV.zip")
 FF_CSV = HERE / "data/ff_factors/F-F_Research_Data_Factors_daily.csv"     # pinned local copy
@@ -41,6 +41,7 @@ px = pd.read_csv(PRICES_CSV, parse_dates=["date"]).set_index("date").sort_index(
 assert px.index.is_unique, "duplicate price dates"
 assert (px > 0).all().all(), "prices must be positive"
 TICKERS = list(px.columns)
+assert set(TICKERS) == set(STUDY_TICKERS), "price file and tickers.py disagree"
 ret = px.pct_change(fill_method=None).iloc[1:].stack().rename("ret").reset_index()
 ret.columns = ["date", "ticker", "ret"]
 assert ret["ret"].abs().max() < 1, "a daily return of 100%+ usually means a bad price"

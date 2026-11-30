@@ -16,7 +16,7 @@ tickers = sorted(df["ticker"].unique())
 LAGS = range(-5, 6)
 
 # 1. One graph: GPU price and stocks, all rebased to 100 on the first day, same dates
-fig, ax = plt.subplots(figsize=(11, 5))
+fig, ax = plt.subplots(figsize=(14, 8))
 for t in tickers:
     g = df[df["ticker"] == t].set_index("date")
     ax.plot(g.index, 100 * (1 + g["ret"]).cumprod(), label=t, lw=1.2)
@@ -24,13 +24,13 @@ gpu = df.drop_duplicates("date").set_index("date")["gpu_price"]
 ax.plot(gpu.index, 100 * gpu / gpu.iloc[0], "k--", lw=2, label=f"GPU price ({SOURCE})")
 ax.set_ylabel("Rebased to 100")
 ax.set_title(f"GPU rental price vs stocks, aligned to trading days (GPU data: {SOURCE})")
-ax.legend(ncol=5)
+ax.legend(ncol=8, fontsize=8)
 fig.text(0.01, 0.01, "DESCRIPTIVE ONLY: price levels, rebased. Two trending series can look related by chance; inference uses daily changes (compute_betas.csv), not levels.", fontsize=9, color="#a00")
 fig.tight_layout(rect=(0, 0.04, 1, 1))
 fig.savefig(OUT / "levels.png", dpi=150)
 
 # 2. Lead/lag: corr(stock excess return on day t, GPU change on day t - lag)
-#    Project-wide sign convention (same in make_correlation.py, multiple_testing.py, app.py):
+#    Project-wide sign convention (same in make_correlation.py, multiple_testing.py):
 #    lag = 0 same day | lag > 0 GPU change comes FIRST (GPU leads)
 #                     | lag < 0 stock move comes first (stock leads)
 band = 1.96 / np.sqrt(df.groupby("ticker").size().iloc[0])

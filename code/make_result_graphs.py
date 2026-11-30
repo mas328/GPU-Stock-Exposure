@@ -10,10 +10,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from tickers import GROUPS, TICKERS
+
 DIR = Path(__file__).resolve().parent.parent / "results_ornn"
-GROUPS = {"Chips / compute sellers": ["NVDA", "AMD", "IREN", "ORCL"], "Compute buyers": ["META", "ADBE"],
-          "Power / infrastructure": ["VST", "VRT"], "Controls": ["KO", "PG"]}
-ORDER = [t for g in GROUPS.values() for t in g]
+ORDER = TICKERS
 
 betas = pd.read_csv(DIR / "compute_betas.csv")
 assert set(betas.ticker) == set(ORDER), "update GROUPS: the ticker list changed"
@@ -24,7 +24,7 @@ SOURCE = f"GPU data: Ornn H100. Daily, {start} to {end}, {n_days} trading days. 
 
 def dot_chart(series, title, note, name):
     """series: list of (rule, spec, label, color, marker); one dot + CI per stock per entry."""
-    fig, ax = plt.subplots(figsize=(11, 6))
+    fig, ax = plt.subplots(figsize=(11, 13))
     y = np.arange(len(ORDER))
     offsets = np.linspace(-0.17, 0.17, len(series)) if len(series) > 1 else [0]
     for off, (rule, spec, label, color, marker) in zip(offsets, series):
@@ -48,7 +48,7 @@ def dot_chart(series, title, note, name):
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     fig.text(0.01, 0.01, f"{SOURCE}\n{note}", fontsize=8.5, color="#444")
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(DIR / name, dpi=200)
     plt.close(fig)
 
@@ -56,7 +56,8 @@ def dot_chart(series, title, note, name):
 dot_chart([("same_day", "+qqq", "Main test", "#08519c", "o")],
           "Compute beta by stock (main test)",
           "Controls for market and QQQ, same-day timing. An interval crossing zero is not clear evidence "
-          "of exposure.\n10 stocks tested at 5%: one false positive would not be surprising.",
+          "of exposure.\n"
+          f"{len(ORDER)} stocks tested at 5%: about {0.05 * len(ORDER):.1f} false positives expected by chance.",
           "graph1_compute_beta.png")
 dot_chart([("same_day", "+qqq", "Same-day rule (main)", "#08519c", "o"),
            ("next_day", "+qqq", "Next-day rule", "#d94801", "s")],
@@ -84,20 +85,20 @@ ll = pd.read_csv(DIR / "leadlag_corr.csv").set_index("ticker").drop(columns="gpu
 ll.columns = [c.replace("lag_", "") for c in ll.columns]
 test = pd.read_csv(DIR / "leadlag_grid_test.csv").iloc[0]
 band, biggest = test.simulated_fw_band, np.abs(ll.to_numpy()).max()
-fig, ax = plt.subplots(figsize=(11, 6))
+fig, ax = plt.subplots(figsize=(11, 13))
 fig.colorbar(heatmap(ax, ll, 0.2), ax=ax, label="Correlation")
 ax.set_xlabel("Lag in trading days (positive = GPU price change comes first)")
 ax.set_title("Lead/lag correlations (exploratory)", loc="left", fontsize=14, fontweight="bold")
 fig.text(0.01, 0.01, f"GPU data: Ornn H100, same-day timing. Excess stock return vs GPU price change.\n"
          f"With {int(test.n_tests)} correlations searched, |r| must exceed {band:.3f} to pass the 95% "
          f"chance threshold (simulated). Largest here: {biggest:.3f}.", fontsize=8.5, color="#444")
-fig.tight_layout(rect=(0, 0.07, 1, 1))
+fig.tight_layout(rect=(0, 0.04, 1, 1))
 fig.savefig(DIR / "graph4_leadlag_heatmap.png", dpi=200)
 plt.close(fig)
 
 # 5. correlation by GPU type, oldest series first
 obs = pd.read_csv(DIR / "correlation_obs.csv", index_col=0)
-fig, axes = plt.subplots(1, 2, figsize=(15, 6.5), sharey=True)
+fig, axes = plt.subplots(1, 2, figsize=(15, 13), sharey=True)
 for ax, (horizon, title) in zip(axes, [("daily", "Daily returns"), ("weekly", "5-trading-day returns")]):
     c = pd.read_csv(DIR / f"correlation_{horizon}.csv", index_col=0).loc[ORDER]
     gpus = obs.max().sort_values(ascending=False).index
@@ -110,7 +111,7 @@ fig.suptitle("Correlation by GPU type (exploratory)", x=0.01, ha="left", fontsiz
 fig.text(0.01, 0.01, "GPU data: Ornn, same-day timing. 'd' = paired trading days: newer chips have much less "
          "history, so their correlations are noisier.\n5-day windows overlap. No multiple-testing "
          "correction: do not read the largest cell as a finding.", fontsize=8.5, color="#444")
-fig.tight_layout(rect=(0, 0.07, 0.93, 0.95))
+fig.tight_layout(rect=(0, 0.04, 0.93, 0.95))
 fig.colorbar(im, cax=fig.add_axes([0.945, 0.2, 0.012, 0.6]), label="Correlation")
 fig.savefig(DIR / "graph5_gpu_correlations.png", dpi=200)
 print(f"Saved graphs 1-5 to {DIR.name}/")

@@ -24,21 +24,18 @@ import plotly.graph_objects as go
 
 from gpu_data import GPU_DIR, ORNN, OUT, read_all_gpus
 from gpu_timing import PRIMARY_RULE, RULES, map_gpu_to_trading_day
+from tickers import TICKERS, stock_colors
 
 HERE = Path(__file__).resolve().parent.parent   # repo root
-STOCK_COLORS = {  # sellers blue, buyers purple, power/infra green, controls gray
-    "NVDA": "#08519c", "IREN": "#2171b5", "ORCL": "#4292c6", "AMD": "#6baed6",
-    "META": "#54278f", "ADBE": "#807dba",
-    "VST": "#006d2c", "VRT": "#41ab5d",
-    "KO": "#525252", "PG": "#969696",
-}
+STOCK_COLORS = stock_colors()   # one color family per group (tickers.py)
 GPU_COLORS = ["#7f2704", "#a63603", "#d94801", "#f16913", "#fd8d3c", "#fdae6b"]  # oranges
 AVG_COLOR = "#cc0000"
 
 
 def load_stocks(path):
     df = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
-    return df
+    assert set(df.columns) == set(TICKERS), "price file and tickers.py disagree"
+    return df[TICKERS]                    # grouped order
 
 
 def build(stocks, gpus, start=None, end=None, common=False, rule=PRIMARY_RULE):
@@ -112,7 +109,7 @@ def main():
            f"GPU timing rule: {a.timing_rule}. Period: {t0:%b %d, %Y} to {t1:%b %d, %Y}, {len(cum)} trading days; stocks rebased to 0% at {t0:%b %d, %Y}; each GPU rebased to 0% where its data begins (dots).")
 
     # ---- Matplotlib PNG ----
-    fig, ax = plt.subplots(figsize=(13, 7.5))
+    fig, ax = plt.subplots(figsize=(15, 12))
     ax.axhline(0, color="#555", lw=1, zorder=1)
     ends = {}
     for i, (name, (kind, s)) in enumerate(series.items()):
@@ -127,10 +124,10 @@ def main():
         if kind == "gpu":
             ax.plot(s.index[0], 0, 'o', color=kw["color"], ms=6, zorder=5)
     yr = ax.get_ylim()
-    ypos = spread_labels([v for v, _ in ends.values()], (yr[1] - yr[0]) * 0.032)
+    ypos = spread_labels([v for v, _ in ends.values()], (yr[1] - yr[0]) * 0.022)
     for (name, (v, c)), y in zip(ends.items(), ypos):
         ax.annotate(f"{name} {v:+.1f}%", xy=(t1, v), xytext=(t1 + (t1 - t0) * 0.015, y),
-                    color=c, fontsize=10, fontweight="bold", va="center", annotation_clip=False,
+                    color=c, fontsize=8, fontweight="bold", va="center", annotation_clip=False,
                     arrowprops=dict(arrowstyle="-", color=c, lw=0.6))
     ax.set_title("Stocks vs. GPU compute prices: cumulative % change", fontsize=16, fontweight="bold", loc="left")
     ax.set_xlabel("Date", fontsize=12)
@@ -140,7 +137,7 @@ def main():
     ax.set_axisbelow(True)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
-    ax.legend(loc="upper left", frameon=False, fontsize=10, ncol=2)
+    ax.legend(loc="upper left", frameon=False, fontsize=8, ncol=6)
     fig.text(0.01, 0.01, src, fontsize=8.5, color="#555", wrap=True)
     fig.subplots_adjust(left=0.07, right=0.84, top=0.93, bottom=0.17)
     png = Path(a.out_dir) / "stocks_vs_gpu.png"
@@ -183,7 +180,7 @@ def main():
     print(f"\nTiming rule: {a.timing_rule}")
     print("\nCorrelation of DAILY returns (stock rows x GPU cols, pairwise overlap, >=30 obs):\n", cd.round(2).to_string())
     print("\nCorrelation of 5-DAY returns:\n", cw.round(2).to_string())
-    cf, axs = plt.subplots(1, 2, figsize=(13, 4.2))
+    cf, axs = plt.subplots(1, 2, figsize=(15, max(4.2, 0.3 * len(cd) + 1.5)))
     for axh, (c, ttl) in zip(axs, [(cd, "Daily returns"), (cw, "5-trading-day returns")]):
         im = axh.imshow(c.values.astype(float), cmap="RdBu_r", vmin=-1, vmax=1)
         axh.set_xticks(range(len(c.columns)), c.columns, rotation=30, ha="right"); axh.set_yticks(range(len(c.index)), c.index)

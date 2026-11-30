@@ -2,7 +2,7 @@
 
 Every regression, correlation grid, lag range, GPU series and timing rule we have run, **including
 the ones that are exploratory or didn't work**, with the date first run. If a script computes it,
-it is listed here. Rows 1–17 were first run on FAKE GPU data, so those numbers are placeholders; row 18 is the first real-data run.
+it is listed here. Rows 1–17 and 19 use FAKE GPU data, so those numbers are placeholders; rows 18 and 20 use real data. Row 17 (the dashboard) was removed on 2026-11-29.
 
 ## Main test (prespecified, 2026-11-20, before any REAL Ornn data is in the pipeline)
 
@@ -18,6 +18,22 @@ unconfirmed, see README "Timing"). The QQQ control is there so a compute beta is
 Nasdaq/AI factor (instructor audit A3).
 
 ## Log
+
+### Sample expansion selected 2026-11-29, before estimating the expanded sample
+
+The raw stock-price sample expands from 10 to 30 firms over the same 2023-12-12 through
+2026-11-05 window. Selection is based on business exposure and historical price coverage,
+before running regressions or correlation scans on the additional firms.
+
+| Group | Original tickers | Additional tickers | Selection rationale |
+|---|---|---|---|
+| Sell compute / chips and cloud | NVDA, AMD, IREN, ORCL | AVGO, MRVL, MU, INTC, MSFT, AMZN, GOOGL | Chips, memory, connectivity and cloud services extend the supply-side comparison. Cloud providers also buy compute. |
+| Buy compute / software | META, ADBE | CRM, NOW, SNOW, PLTR | Enterprise applications, analytics and AI software extend the application-layer comparison. |
+| Power / datacenter infrastructure | VST, VRT | DELL, HPE, ANET, ETN, CEG | Servers, networking, power equipment and electricity generation extend infrastructure coverage. |
+| Controls | KO, PG | PEP, CL, WMT, COST | Consumer products and retail provide lower direct compute exposure. |
+
+This records a data-preparation change only. The historical log below and existing committed
+analysis outputs still describe the 10-firm runs. Log expanded-sample specifications when run.
 
 | # | First run | Script | Spec | Firms | GPU series | Timing rule | Lags | # stats | Role | Result / note |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -39,8 +55,10 @@ Nasdaq/AI factor (instructor audit A3).
 | 16 | 2026-11-13 | `code/make_correlation.py` | lead-lag corr(ret_t, gavg_{t−lag}), "best lag" per stock | 10 | GPU average | `same_day` | −20..+20 | 410 | exploratory | FAKE. Max \|r\| 0.102 (PG, −18) passes the one-test band 0.073 but not the family-wise band 0.134 (p = 0.91) |
 | 17 | 2026-11-13 | `app.py` | dashboard: `ex_ret ~ mkt_rf + d_gpu` + lead/lag k = −5..+5 on any date range the user picks | user-chosen | H100 | as `final_rows.csv` (`same_day` from 2026-11-20) | −5..+5 | user-driven | descriptive / interactive | Not a test; anything the viewer finds by changing dates is a search |
 | 18 | 2026-11-29 | `code/run_all.py --ornn` | #5, #7–#14 and #16 rerun unchanged on real Ornn data (exports dated 2026-11-29); #6 and #15 also run, kept private | 10 | as in each row | as in each row | as in each row | as in each row | first real-data run; #7 remains the **MAIN TEST** | Estimates in `results_ornn/` |
+| 19 | 2026-11-29 | `code/run_all.py` | #5, #7–#16 rerun on the 30-firm sample | 30 | as in each row (FAKE) | as in each row | as in each row | 30 per spec and rule; lag grids 330 and 1,230 | pipeline check | FAKE; placeholders |
+| 20 | 2026-11-29 | `code/run_all.py --ornn` | #5–#16 on real Ornn data, 30-firm sample | 30 | as in each row (real) | as in each row | as in each row | as #19 | #7 is the **MAIN TEST** | HC1 p < 0.05: CL, KO, MRVL; HAC: CL, KO. Lead/lag max \|r\| 0.120 < band 0.183. Estimates in `results_ornn/` |
 
-Total so far: about 800 correlations and 70 regressions. With that many, some will look
+Total so far: several thousand correlations and a few hundred regressions across FAKE and real runs. With that many, some will look
 significant by chance. Only #7 is the test; the "most exposed" firm in any exploratory grid is
 partly the luckiest one.
 

@@ -1,9 +1,9 @@
 """Show whether stock returns and GPU price changes move together, scale-free.
 Panels: (1) scatter of weekly returns, stock vs GPU average, with fit and r;
         (2) rolling 90-day correlation of daily returns; (3) lead-lag correlation, corr(stock_t, GPU_{t-lag}); positive lag = GPU leads (the
-        project-wide convention, same as graph.py and app.py).
+        project-wide convention, same as graph.py).
 GPU prices are put on trading days by the shared rule in gpu_timing.py (via make_chart.build).
-Panel 3 is an EXPLORATORY scan (10 stocks x 41 lags), not the main test (see README "Main test").
+Panel 3 is an EXPLORATORY scan (30 stocks x 41 lags), not the main test (see README "Main test").
 Its "best lag" is corrected for the number of correlations searched (multiple_testing.py):
 a simulated family-wise 95% band and a Bonferroni band are drawn and written to
 outputs/leadlag_scan_test.csv.
@@ -20,7 +20,7 @@ cum, tick, gn, st, gd = build(stocks, gpus, rule=PRIMARY_RULE)
 gavg = gd.pct_change().mean(axis=1, skipna=True)          # equal-weight daily GPU return
 rs = st.pct_change()
 NCOL = 5; NSC = -(-len(tick) // NCOL)                     # scatter grid: 5 per row
-fig = plt.figure(figsize=(16, 4 * NSC + 8)); gs = fig.add_gridspec(NSC + 2, NCOL, height_ratios=[1.1] * NSC + [1.2, 1.2])
+fig = plt.figure(figsize=(16, 4 * NSC + 13)); gs = fig.add_gridspec(NSC + 2, NCOL, height_ratios=[1.1] * NSC + [1.4, 2.4])
 # 1 scatter weekly
 for i, t in enumerate(tick):
     ax = fig.add_subplot(gs[i // NCOL, i % NCOL])
@@ -33,20 +33,19 @@ for i, t in enumerate(tick):
 # 2 rolling
 ax = fig.add_subplot(gs[NSC, :])
 for t in tick: ax.plot(rs[t].rolling(90).corr(gavg), color=STOCK_COLORS[t], label=t, lw=1.8)
-ax.axhline(0, c="#555", lw=1); ax.set_ylim(-1, 1); ax.set_ylabel("90-day rolling correlation\n(daily returns)"); ax.legend(ncol=NCOL, frameon=False)
+ax.axhline(0, c="#555", lw=1); ax.set_ylim(-1, 1); ax.set_ylabel("90-day rolling correlation\n(daily returns)"); ax.legend(ncol=10, frameon=False, fontsize=8)
 ax.set_title("Is the relationship stable over time? (stays near 0 = no relationship)", loc="left"); ax.grid(axis="y", c="#e5e5e5")
-# 3 lead-lag
-ax = fig.add_subplot(gs[NSC + 1, :]); lags = range(-20, 21); wd = .8 / len(tick)
+# 3 lead-lag (heatmap: one row per stock; bars are unreadable with 30 stocks)
+ax = fig.add_subplot(gs[NSC + 1, :]); lags = range(-20, 21)
 ok = rs[tick].join(gavg.rename("_g")).dropna()                       # rows with every series
 scan = scan_summary(ok[tick].to_numpy(), ok["_g"].to_numpy(), list(lags))
-for k, t in enumerate(tick):
-    ax.bar(np.array(list(lags)) + (k - (len(tick) - 1) / 2) * wd, [rs[t].corr(gavg.shift(l)) for l in lags], width=wd, color=STOCK_COLORS[t], label=t)
-n = rs.dropna().shape[0]; band = 1.96/np.sqrt(n); ax.axhspan(-band, band, color="#ddd", alpha=.6, label="±95% band, one test")
-fw = scan["simulated_fw_band"]
-for y in (fw, -fw): ax.axhline(y, color="#cc0000", ls="--", lw=1.2, label=f"±95% band, all {scan['n_tests']} tests (simulated)" if y > 0 else None)
-lim = 1.15 * max(fw, scan["observed_max_abs_r"]); ax.set_ylim(-lim, lim)   # keep both bands in view
-ax.set_xlabel("Lag in trading days (positive = GPU price change comes first)"); ax.set_ylabel("Correlation"); ax.legend(ncol=6, frameon=False)
-ax.set_title("Does one lead the other? EXPLORATORY scan: only bars past the red dashed band survive the multiple-testing correction", loc="left")
+n = rs.dropna().shape[0]; band = 1.96/np.sqrt(n); fw = scan["simulated_fw_band"]
+grid = np.array([[rs[t].corr(gavg.shift(l)) for l in lags] for t in tick])
+im = ax.imshow(grid, cmap="RdBu_r", vmin=-fw, vmax=fw, aspect="auto", extent=(lags[0] - .5, lags[-1] + .5, len(tick) - .5, -.5))
+ax.set_yticks(range(len(tick)), tick, fontsize=7); fig.colorbar(im, ax=ax, pad=.01, label="Correlation")
+for i, j in zip(*np.where(np.abs(grid) > fw)): ax.plot(lags[j], i, "k*")
+ax.set_xlabel("Lag in trading days (positive = GPU price change comes first)")
+ax.set_title(f"Does one lead the other? EXPLORATORY scan: starred cells pass the 95% band for all {scan['n_tests']} tests, |r| > {fw:.3f} (simulated)", loc="left")
 for a in fig.axes:
     for s in ("top", "right"): a.spines[s].set_visible(False)
 fig.suptitle(f"Stock returns vs GPU price changes: correlation tests (GPU data: {SOURCE})", fontsize=15, fontweight="bold", x=.01, ha="left")
