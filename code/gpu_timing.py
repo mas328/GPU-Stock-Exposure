@@ -13,10 +13,11 @@ The question: a GPU price dated D (calendar day) can move a stock's close on whi
 If several prices land on one trading day (e.g. Sat, Sun, Mon under same_day), the latest one
 wins, because it is the most recent information the market could have had at that close.
 
-What we know about Ornn's timing (UNCONFIRMED; we have asked Ornn, see README "Timing"):
-the two real Ornn exports we hold are stamped 17:00 UTC and 19:00 UTC (= 1:00 pm and
-3:00 pm ET in October), i.e. before the U.S. close. That points to same_day, so it is the
-PRIMARY rule; next_day is reported alongside it as a robustness check until Ornn confirms.
+What we know about Ornn's timing (publication time UNCONFIRMED, see README "Timing"):
+same_day was prespecified as the PRIMARY rule from two early one-row exports stamped 17:00 and
+19:00 UTC. The daily exports used for the results are labelled "24h window ending 12:00 AM ET"
+and stamped at midnight ET, so a price dated D appears to measure D - 1. same_day assumes it is
+published before D's close; next_day is reported alongside as a robustness check.
 """
 import pandas as pd
 

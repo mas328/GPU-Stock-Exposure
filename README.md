@@ -45,8 +45,11 @@ correlation of 0.946.
 
 ```bash
 pip install -r requirements.txt
-python code/run_all.py          # deletes output_fakedata/, rebuilds every table and figure, runs hand checks
+python code/run_all.py          # deletes output_fakedata/, rebuilds its tables and figures, runs hand checks
+python code/build_site.py        # rebuilds the website data and presenter notes from results_ornn/
 ```
+
+`results_ornn/` is rebuilt only by the real-data run below, which needs the private Ornn files.
 
 ## Presentation website
 
@@ -139,19 +142,25 @@ A GPU price dated D can only move a stock once it is public. One function,
 If several prices land on one trading day, the latest wins. `d_gpu` is the change from the previous
 trading day.
 
-**Why `same_day` is primary:** the two real Ornn exports we hold are stamped 17:00 UTC and 19:00 UTC,
-which is 1:00 pm and 3:00 pm ET, before the close.
+**What the real exports say.** The Ornn daily exports used here (2026-11-29) label each price a
+"volume-weighted, 24h window ending 12:00 AM ET" reference price and stamp it 04:00/05:00 UTC
+(midnight ET) on its date. Read literally, the price dated D measures rentals on **D − 1**.
 
-**Open question to Ornn (being sent; no answer yet):** *At what time, and in what time zone,
-is each daily index print set? Is the 17:00/19:00 UTC stamp on the export the time the price was
-fixed, or the time the file was generated?* We will record the answer here. Until then the timing
-is an **open limitation**. It matters: on the real data, 11 of 30 base compute betas change sign
-between the two rules, so `compute_betas.csv` reports both.
+**Why `same_day` is primary.** It was prespecified on 2026-11-20, based on two earlier one-row exports
+stamped 17:00 and 19:00 UTC (before the 4:00 pm ET close). The newer midnight stamps are also
+consistent with it, **if** the price is published before day D's close.
 
-**Note on the 2026-11-29 exports:** their price column is labelled "24h window ending 12:00 AM ET"
-and they are stamped 04:00/05:00 UTC (midnight ET), not 17:00/19:00 UTC. That suggests the price
-dated D is known before D's open (consistent with `same_day`) and mostly reflects activity on D − 1.
-Ornn has still not confirmed the publication time.
+**Open limitation: publication time.** Ornn has not confirmed when each daily price is published, or
+which day's rentals a date covers. A window ending at midnight does not show when the price was
+released; that it is available before day D's close is our assumption. If it is published after the
+close, `same_day` uses information the market did not yet have, and `next_day` is the relevant rule.
+On the real data 11 of 30 market-only betas change sign between the two rules, so
+`results_ornn/compute_betas.csv` reports both.
+
+**Not tested: same-period pairing.** Neither rule pairs rentals on day D with the stock return on day D
+(that would pair the return on D with the price dated D + 1). We have not run that regression. The
+lead/lag correlations at lag −1 only approximate it: no market or QQQ controls, and only roughly right
+around weekends and holidays.
 
 ## Lead/lag sign convention
 
@@ -167,12 +176,15 @@ From the proposal, plus what the Checkpoint 2 audits raised. "Status" says what 
 | Threat | Why it matters | Check / status |
 |---|---|---|
 | **FAKE and real results side by side** | Every beta and correlation in `output_fakedata/` is a placeholder; only `results_ornn/` uses real data. | Rows tagged `gpu_source`. Real Ornn data goes in `data/ornn/` (git-ignored, never committed, per Ornn's request). |
-| **GPU price timing** | A price set before the close belongs to that day's return; one set after belongs to the next. On the real data the choice flips the sign of 11 of 30 market-only betas. | One shared rule (`code/gpu_timing.py`); betas reported under both rules; question to Ornn pending (see Timing). **Open.** |
+| **GPU price timing** | A price set before the close belongs to that day's return; one set after belongs to the next. On the real data the choice flips the sign of 11 of 30 market-only betas. | One shared rule (`code/gpu_timing.py`); betas reported under both rules; publication time unconfirmed and no same-period regression (see Timing). **Open.** |
 | **Compute beta is really a Nasdaq/AI factor** | AI news (earnings, model launches) can move GPU prices and AI stocks together. | QQQ control in the main test, SMH as a robustness check; `b_gpu_change_vs_base` shows how much they absorb. |
+| **Firms chosen with hindsight** | The list was picked knowing which companies are in the AI trade, so it is not a random or point-in-time sample. | Groups fixed and logged before the expanded sample was estimated. **Disclosed.** |
+| **Thirty beta tests, no correction** | At 5%, about 1.5 of 30 would pass by chance. | The count expected by chance is reported next to the results; no multiple-testing correction is applied to the betas. **Disclosed.** |
+| **No formal group comparison** | Group mean betas can differ by chance. | Means are descriptive only; no test of differences between groups. **Disclosed.** |
 | **Searching many correlations** | More than a thousand correlations; some cross a single-test band by chance, and the "most exposed" firm is partly the luckiest. | One prespecified main test; every spec logged in `specs_tried.md`; lag scans labelled exploratory, with a simulated family-wise band. |
 | **Levels look related by chance** | Two trending price series can look like they move together. | Inference uses daily changes only; `levels.png`, `stocks_vs_gpu.png` are captioned "descriptive only". |
 | **Stale GPU prices / autocorrelation** | Rental prices may not update every day, so errors are autocorrelated and HC1 SEs are too small. | Newey–West (HAC, 5 lags) SEs reported next to HC1. |
-| **One short regime** | About 2.3 years (2024-06-25 to 2026-09-30) is one AI-boom regime; results may not hold in a downturn. | Disclosed. Rolling 90-day correlations (`correlation_tests.png`) show stability within the sample only. |
+| **One short regime** | About 2.3 years (2024-06-25 to 2026-09-30) is one AI-boom regime; results may not hold in a downturn. | Disclosed. The rolling 90-day correlations in `output_fakedata/correlation_tests.png` use FAKE data and say nothing about real stability; the real-data version stays private in `outputs_private/`. |
 | **Merges drop or duplicate rows** | Joins of returns, factors and GPU prices can silently lose dates. | `validate="m:1"` and unique-key asserts; `code/poc.py` prints the rows and dates each merge drops. |
 | **Inputs change under us** | Yahoo re-adjusts history and French publishes new vintages. | Prices and French factors committed with pull dates; pull scripts in the repo. |
 | **Calendar-day price files use a future close** | The weekend/holiday fill in `stock_adjusted_closing_prices_daily.csv` averages in the next close. | Those files are not used for returns; the pipeline reads the trading-day file only. |

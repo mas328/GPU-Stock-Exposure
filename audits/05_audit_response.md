@@ -67,5 +67,9 @@ Graphs: `results_ornn/graph1`–`graph5`.
 
 | Limitation | Where |
 |---|---|
-| **Publication time.** Ornn's 2026-11-29 export labels each price "24h window ending 12:00 AM ET" on its date. That describes the period measured. Ornn has not confirmed when the price is published, which `same_day` assumes is before that day's close. | README "Timing" |
-| **One-day offset.** The price dated D mostly measures rentals on D − 1, so the main test pairs day D returns with the previous day's rental activity. A same-period rule was not prespecified and has not been run. | README "Timing" |
+| **Publication time.** Ornn's 2026-11-29 export labels each price "24h window ending 12:00 AM ET" on its date. That describes the period measured. Ornn has not confirmed when the price is published; `same_day` assumes it is before that day's close. | README "Timing" |
+| **One-day offset.** Read literally, the price dated D measures rentals on D − 1, so the main test pairs day D returns with the previous day's rental activity. A same-period regression was not prespecified and has not been run; the lag −1 correlations only approximate it. | README "Timing" |
+| **Hindsight selection.** The 30 firms were chosen knowing which companies are in the AI trade. | README "Threats to validity" |
+| **One short regime.** 2024-06-25 to 2026-09-30 is a single AI-boom period. | README "Threats to validity" |
+| **Multiple testing.** No correction is applied across the 30 beta tests; about 1.5 would pass at 5% by chance. | README "Threats to validity" |
+| **Group differences.** Group means are descriptive; no formal test was run. | README "Threats to validity" |
