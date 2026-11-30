@@ -17,7 +17,6 @@ which stocks are exposed to GPU prices? Industry partner: Ornn. The Checkpoint 1
 1. Build the HTML page for the Dec 1 presentation and link its URL in the README.
 2. Review `audits/05_audit_response.md` as a team.
 3. Get Ornn's publication time for each daily price (open limitation).
-4. Merge `ornn-results` into `main`.
 
 ## Risks
 

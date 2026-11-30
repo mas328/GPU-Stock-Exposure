@@ -1,13 +1,14 @@
 # Response to the Checkpoint 3 instructor audit (`audits/04_instructor_audit.md`)
 
-Branch `ornn-results`, 2026-11-29. The audit covers `19b7b0f`. It left no Checkpoint 2 findings open.
+Branch `ornn-results`, merged into `main` on 2026-11-29. The audit covers `19b7b0f`. It left no Checkpoint 2 findings open.
 
 | Finding | Status |
 |---|---|
-| B1 · Blocking · v1 results do not exist yet | **Fixed** on this branch (not yet merged into `main`) |
+| B1 · Blocking · v1 results do not exist yet | **Fixed** (on `main`) |
 | B2 · Minor · `b_mkt` in the `+qqq` specification | **Fixed** by labelling and reporting the market-only beta |
 
-**Paths changed since the audit.** The pipeline moved into `code/`. Run `python code/run_all.py`
+**Paths changed since the audit.** The pipeline moved into `code/`, and `outputs/` is now
+`output_fakedata/`. Run `python code/run_all.py`
 (FAKE data) or `python code/run_all.py --ornn` (real data, team only).
 
 ## B1 · v1 results: real data and 30 firms
@@ -17,7 +18,7 @@ Branch `ornn-results`, 2026-11-29. The audit covers `19b7b0f`. It left no Checkp
 1. **Firms.** 30 firms in four fixed groups: sell compute (11), buy compute / software (6), power and
    datacenter infrastructure (7) and controls (6). The selection was logged in `specs_tried.md`
    before the expanded sample was estimated (commit `8840a0c`). The list is in `code/tickers.py`.
-   The expansion to 30 firms in the pipeline is in the commit that adds this response.
+   The expansion to 30 firms in the pipeline is in commit `cf2a21c`, which also added this response.
 2. **Real data, locally.** Ornn's files stay in git-ignored `data/ornn/`. The real run checks them
    against `ornn_checksums.sha256`, writes everything to git-ignored `outputs_private/`, and copies
    an allow-list of estimate-only files to `results_ornn/` (commit `5294787`).
@@ -25,7 +26,7 @@ Branch `ornn-results`, 2026-11-29. The audit covers `19b7b0f`. It left no Checkp
    `results_ornn/` is the real one, tagged `gpu_source=Ornn` in `compute_betas.csv`.
 4. **No Ornn series committed.** No price levels or daily changes are in `results_ornn/`. A scan of
    the working tree for dates paired with real values, and for runs of real prices, found none on
-   2026-11-29. The scanner is not part of this branch.
+   2026-11-29. The scanner is not part of the repo.
 
 ### Results
 
@@ -66,5 +67,4 @@ Graphs: `results_ornn/graph1`–`graph5`.
 |---|---|
 | **Publication time.** Ornn's 2026-11-29 export labels each price "24h window ending 12:00 AM ET" on its date. That describes the period measured. Ornn has not confirmed when the price is published, which `same_day` assumes is before that day's close. | README "Timing" |
 | **One-day offset.** The price dated D mostly measures rentals on D − 1, so the main test pairs day D returns with the previous day's rental activity. A same-period rule was not prespecified and has not been run. | README "Timing" |
-| **Presentation URL.** The Streamlit dashboard code was removed from this branch, and its replacement HTML page is not built yet. | `STATUS.md` |
-| **Not on `main`.** These changes are on `ornn-results` until merged. | `STATUS.md` |
+| **Presentation URL.** The Streamlit dashboard code was removed, and its replacement HTML page is not built yet. | `STATUS.md` |
