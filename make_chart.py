@@ -174,6 +174,8 @@ def main():
     out = Path(a.out_dir)
     cd, cw = correlations(st, gpu_d, 1), correlations(st, gpu_d, 5)
     cd.round(3).to_csv(out / "correlation_daily.csv"); cw.round(3).to_csv(out / "correlation_weekly.csv")
+    obs = st.pct_change().notna().astype(int).T @ gpu_d.pct_change().notna().astype(int)
+    obs.to_csv(out / "correlation_obs.csv")   # paired days behind each daily correlation
     for alt in (r for r in RULES if r != a.timing_rule):          # timing robustness (audit A1)
         _, _, _, st_alt, gd_alt = build(stocks, gpus, a.start, a.end, a.common, alt)
         correlations(st_alt, gd_alt, 1).round(3).to_csv(out / f"correlation_daily_{alt}.csv")

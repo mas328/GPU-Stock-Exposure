@@ -68,6 +68,9 @@ streamlit run app.py -- --ornn
 | `outputs_private/` | everything from the real run, including GPU prices and price charts | **no** (git-ignored) |
 | `results_ornn/` | estimates only from the real run (betas, standard errors, correlations), `gpu_source=Ornn` | yes |
 
+`results_ornn/graph1`–`graph5` are presentation graphs drawn from those estimates
+(`make_result_graphs.py`, run automatically).
+
 `export_results.py` copies an allow-list of files into `results_ornn/`. Never copy anything else out
 of `outputs_private/`, never `git add -f` the data, and run `git status` before committing.
 

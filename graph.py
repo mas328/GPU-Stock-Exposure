@@ -58,6 +58,9 @@ fig.suptitle(f"GPU data: {SOURCE}. EXPLORATORY lead/lag scan: corr(stock excess 
              f"(dotted = 95% band for one test; red dashed = 95% band for all {scan['n_tests']} tests, simulated)")
 fig.tight_layout()
 fig.savefig(OUT / "leadlag.png", dpi=150)
+pd.DataFrame([{"n_tests": scan["n_tests"], "n_obs": scan["n_obs"], "simulated_fw_band": fw,
+               "observed_max_abs_r": scan["observed_max_abs_r"], "p_max": scan["p_max"]}]
+             ).round(4).to_csv(OUT / "leadlag_grid_test.csv", index=False)
 table = pd.DataFrame(rows).rename_axis("ticker")
 table.columns = [f"lag_{lag}" for lag in table.columns]
 table.round(4).assign(gpu_source=SOURCE).to_csv(OUT / "leadlag_corr.csv")

@@ -6,6 +6,8 @@ and the rolling-correlation figure stay in outputs_private/.
 Run by `python run_all.py --ornn`.
 """
 import shutil
+import subprocess
+import sys
 
 import pandas as pd
 
@@ -16,7 +18,8 @@ BETA_COLS = ["ticker", "timing_rule", "spec", "n", "b_mkt", "b_gpu", "se_gpu", "
              "se_gpu_hac", "t_gpu_hac", "b_ctrl", "r2", "start", "end", "gpu_source", "primary",
              "b_gpu_base", "b_gpu_change_vs_base"]
 CORRS = [f"correlation_{h}{s}.csv" for h in ("daily", "weekly") for s in ("", "_next_day")]
-FILES = CORRS + ["leadlag_corr.csv", "leadlag_scan_test.csv", "leadlag.png",
+FILES = CORRS + ["leadlag_corr.csv", "leadlag_scan_test.csv",
+                 "leadlag_grid_test.csv", "correlation_obs.csv", "leadlag.png",
                  "correlation_heatmap.png"]
 
 assert ORNN, "export_results.py only runs in real-data mode (--ornn)"
@@ -30,3 +33,4 @@ betas.to_csv(DEST / "compute_betas.csv", index=False)
 for name in FILES:
     shutil.copy(OUT / name, DEST / name)
 print(f"Exported {len(FILES) + 1} estimate-only files to {DEST.name}/")
+subprocess.run([sys.executable, HERE / "make_result_graphs.py"], check=True)
