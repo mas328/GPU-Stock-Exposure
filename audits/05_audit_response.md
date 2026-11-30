@@ -21,7 +21,7 @@ Branch `ornn-results`, 2026-11-29. The audit covers `19b7b0f`. It left no Checkp
 2. **Real data, locally.** Ornn's files stay in git-ignored `data/ornn/`. The real run checks them
    against `ornn_checksums.sha256`, writes everything to git-ignored `outputs_private/`, and copies
    an allow-list of estimate-only files to `results_ornn/` (commit `5294787`).
-3. **FAKE stays the default**, so anyone can rerun the code. `outputs/` is the FAKE run;
+3. **FAKE stays the default**, so anyone can rerun the code. `output_fakedata/` is the FAKE run;
    `results_ornn/` is the real one, tagged `gpu_source=Ornn` in `compute_betas.csv`.
 4. **No Ornn series committed.** No price levels or daily changes are in `results_ornn/`. A scan of
    the working tree for dates paired with real values, and for runs of real prices, found none on

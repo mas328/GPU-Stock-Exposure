@@ -6,7 +6,7 @@ GPU prices are put on trading days by the shared rule in gpu_timing.py (via make
 Panel 3 is an EXPLORATORY scan (30 stocks x 41 lags), not the main test (see README "Main test").
 Its "best lag" is corrected for the number of correlations searched (multiple_testing.py):
 a simulated family-wise 95% band and a Bonferroni band are drawn and written to
-outputs/leadlag_scan_test.csv.
+output_fakedata/leadlag_scan_test.csv.
 Usage: python code/make_correlation.py"""
 from pathlib import Path
 import matplotlib.pyplot as plt, numpy as np, pandas as pd

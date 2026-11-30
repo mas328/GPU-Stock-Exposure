@@ -180,9 +180,10 @@ def main():
     print(f"\nTiming rule: {a.timing_rule}")
     print("\nCorrelation of DAILY returns (stock rows x GPU cols, pairwise overlap, >=30 obs):\n", cd.round(2).to_string())
     print("\nCorrelation of 5-DAY returns:\n", cw.round(2).to_string())
-    cf, axs = plt.subplots(1, 2, figsize=(15, max(4.2, 0.3 * len(cd) + 1.5)))
+    cf, axs = plt.subplots(1, 2, figsize=(16, max(4.2, 0.34 * len(cd) + 1.8)),
+                           layout="constrained")
     for axh, (c, ttl) in zip(axs, [(cd, "Daily returns"), (cw, "5-trading-day returns")]):
-        im = axh.imshow(c.values.astype(float), cmap="RdBu_r", vmin=-1, vmax=1)
+        im = axh.imshow(c.values.astype(float), cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto")   # wide cells so numbers fit
         axh.set_xticks(range(len(c.columns)), c.columns, rotation=30, ha="right"); axh.set_yticks(range(len(c.index)), c.index)
         for i in range(c.shape[0]):
             for j in range(c.shape[1]):

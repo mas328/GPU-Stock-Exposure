@@ -1,5 +1,5 @@
 """Scatter of daily GPU price change vs stock excess return, one panel per firm.
-Run after poc.py: python code/plot.py  ->  outputs/correlation.png
+Run after poc.py: python code/plot.py  ->  output_fakedata/correlation.png
 With the default FAKE GPU data, any correlation here is noise."""
 import matplotlib.pyplot as plt
 import numpy as np

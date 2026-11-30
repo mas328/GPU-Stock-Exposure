@@ -1,10 +1,10 @@
 """Rebuild every table and figure from the raw inputs, from scratch.
 
-Run from the repo root:  python code/run_all.py          FAKE GPU data -> outputs/
+Run from the repo root:  python code/run_all.py          FAKE GPU data -> output_fakedata/
                          python code/run_all.py --ornn   private Ornn data -> outputs_private/ (ignored),
                                                     estimates only -> results_ornn/ (committed)
 
-Deletes outputs/ and reruns each step in order. Stops at the first step that fails.
+Deletes output_fakedata/ and reruns each step in order. Stops at the first step that fails.
 Raw inputs: data/prices_adjusted/ (stock prices; QQQ/SMH prices from pull_etf_prices.py),
 data/ornn_FAKE/ (GPU prices, FAKE; make_fake_ornn.py), and Ken French's daily factors
 (pinned copy in data/ff_factors/; poc.py downloads only if it is missing).

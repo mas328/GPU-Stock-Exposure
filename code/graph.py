@@ -1,9 +1,9 @@
 """Same-day co-movement and lead/lag between GPU price changes and stock returns.
-Run after poc.py: python code/graph.py -> outputs/levels.png, outputs/leadlag.png
+Run after poc.py: python code/graph.py -> output_fakedata/levels.png, output_fakedata/leadlag.png
 Uses final_rows.csv, so the GPU price is on trading days by the shared rule in gpu_timing.py.
 The lead/lag grid is an EXPLORATORY scan (stocks x 11 lags), not the main test: a simulated
 family-wise band (multiple_testing.py) is drawn so the "best lag" is not read as significant
-just because many correlations were searched. Writes outputs/leadlag_corr.csv too (the plotted correlations)."""
+just because many correlations were searched. Writes output_fakedata/leadlag_corr.csv too (the plotted correlations)."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -53,10 +53,11 @@ for ax, t in zip(axes.flat, tickers):
     ax.set_title(t); ax.set_xlabel("lag, trading days (+ = GPU leads)")
 for row in axes:
     row[0].set_ylabel("Correlation")
-fig.suptitle(f"GPU data: {SOURCE}. EXPLORATORY lead/lag scan: corr(stock excess return on day t, GPU price change on day t - lag); "
+fig.suptitle(y=1 - 0.15 / fig.get_figheight(), t=f"GPU data: {SOURCE}. EXPLORATORY lead/lag scan: corr(stock excess return on day t, GPU price change on day t - lag); "
              "positive lag = GPU change comes first\n"
              f"(dotted = 95% band for one test; red dashed = 95% band for all {scan['n_tests']} tests, simulated)")
-fig.tight_layout()
+height = fig.get_figheight()
+fig.tight_layout(rect=(0, 0, 1, 1 - 0.8 / height), h_pad=1.5)   # 0.8 inch reserved for the title
 fig.savefig(OUT / "leadlag.png", dpi=150)
 pd.DataFrame([{"n_tests": scan["n_tests"], "n_obs": scan["n_obs"], "simulated_fw_band": fw,
                "observed_max_abs_r": scan["observed_max_abs_r"], "p_max": scan["p_max"]}]

@@ -7,8 +7,8 @@ GPU:   by default the FAKE series (data/ornn_FAKE/): rows are labelled gpu_sourc
        betas are placeholders. With --ornn, the private Ornn files (gpu_data.py).
 
 Run from the repo root:  python code/poc.py [--ornn]    (--ornn writes to outputs_private/)
-Writes: outputs/final_rows.csv     one row = one stock on one trading day (primary timing rule)
-        outputs/compute_betas.csv  one row = one stock x timing rule x specification
+Writes: output_fakedata/final_rows.csv     one row = one stock on one trading day (primary timing rule)
+        output_fakedata/compute_betas.csv  one row = one stock x timing rule x specification
 """
 import io
 import json

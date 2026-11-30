@@ -8,7 +8,7 @@ it is listed here. Rows 1–17 and 19 use FAKE GPU data, so those numbers are pl
 
 > **b_gpu from `ex_ret = a + b_mkt·mkt_rf + b_gpu·d_gpu + b_ctrl·ex_qqq`, daily, one regression
 > per stock, GPU series = H100, timing rule = `same_day`, HC1 standard errors.**
-> Row in `outputs/compute_betas.csv`: `primary == True`.
+> Row in `output_fakedata/compute_betas.csv`: `primary == True`.
 > The question is whether the 8 exposed stocks have b_gpu different from zero, and different
 > from the controls KO and PG. Everything else below is a robustness check or exploratory.
 
@@ -68,7 +68,7 @@ partly the luckiest one.
 It circularly shifts the GPU series by a random offset (2,000 draws, seed 331), which keeps each
 series' own autocorrelation but breaks any alignment between the GPU series and stock returns. The 95th
 percentile is the family-wise band, drawn as a red dashed line on `leadlag.png` and
-`correlation_tests.png` and saved in `outputs/leadlag_scan_test.csv`, with the Bonferroni band
+`correlation_tests.png` and saved in `output_fakedata/leadlag_scan_test.csv`, with the Bonferroni band
 for comparison. A bar inside that band is not evidence of a lead or lag.
 
 ## Judgment calls to revisit

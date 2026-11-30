@@ -12,7 +12,7 @@ excess return on the market, a Nasdaq-100 control, and the daily change in a GPU
 **b_gpu from `ex_ret = a + b_mkt·mkt_rf + b_gpu·d_gpu + b_ctrl·ex_qqq`, daily, one regression per
 stock, GPU series = H100, timing rule = `same_day`, HC1 standard errors, with Newey–West (HAC,
 5 lags) reported alongside** (the `primary == True` rows of `results_ornn/compute_betas.csv` for real data, and of
-`outputs/compute_betas.csv` for the FAKE check; HAC in `se_gpu_hac`, `t_gpu_hac`). Everything else is a robustness check or exploratory. Every
+`output_fakedata/compute_betas.csv` for the FAKE check; HAC in `se_gpu_hac`, `t_gpu_hac`). Everything else is a robustness check or exploratory. Every
 specification, correlation grid and lag range we have run is logged in [`specs_tried.md`](specs_tried.md).
 
 `compute_betas.csv` reports each stock under both timing rules (`timing_rule`) and three
@@ -32,10 +32,10 @@ correlation of 0.946.
 - **Real:** stock returns and QQQ/SMH returns (Yahoo Finance adjusted close: splits and dividends),
   market factor and risk-free rate (Ken French daily factors).
 - **Estimation window:** **2024-06-25 to 2026-09-30**, 569 trading days per stock
-  (`outputs/final_rows.csv`). Stock prices run 2023-12-12 to 2026-11-05, but the panel starts
+  (`output_fakedata/final_rows.csv`). Stock prices run 2023-12-12 to 2026-11-05, but the panel starts
   when the H100 series starts (FAKE H100 begins 2024-06-23) and ends at the last date in the pinned
   Ken French file (2026-09-30). `code/poc.py` prints the rows each merge drops.
-- **FAKE vs. real:** everything in `outputs/` uses the made-up GPU series (`gpu_source=FAKE`), so
+- **FAKE vs. real:** everything in `output_fakedata/` uses the made-up GPU series (`gpu_source=FAKE`), so
   those numbers are placeholders. Real-data estimates are in `results_ornn/` (`gpu_source=Ornn`,
   files dated 2026-11-29; see "Running on the real Ornn data").
 
@@ -43,7 +43,7 @@ correlation of 0.946.
 
 ```bash
 pip install -r requirements.txt
-python code/run_all.py          # deletes outputs/, rebuilds every table and figure, runs hand checks
+python code/run_all.py          # deletes output_fakedata/, rebuilds every table and figure, runs hand checks
 ```
 
 ## Running on the real Ornn data (team members)
@@ -63,7 +63,7 @@ It first checks your files against `ornn_checksums.sha256`, so everyone runs on 
 
 | Folder | Contents | Committed? |
 |---|---|---|
-| `outputs/` | FAKE run (`python code/run_all.py`, the default) | yes |
+| `output_fakedata/` | FAKE run (`python code/run_all.py`, the default) | yes |
 | `outputs_private/` | everything from the real run, including GPU prices and price charts | **no** (git-ignored) |
 | `results_ornn/` | estimates only from the real run (betas, standard errors, correlations), `gpu_source=Ornn` | yes |
 
@@ -90,11 +90,11 @@ The raw price files cover 30 firms over 2023-12-12 through 2026-11-05. The origi
 10 firms retain their committed price vintage; the additional 20 have a separate retrieval
 date and method recorded in `stock_adjusted_close_metadata.json`. Cloud providers both buy
 hardware and sell compute services. Selection is recorded in `specs_tried.md` before estimation.
-`outputs/` and `results_ornn/` both cover all 30 firms.
+`output_fakedata/` and `results_ornn/` both cover all 30 firms.
 
 ## Pipeline
 
-| Step | File | Reads | Writes (`outputs/`) |
+| Step | File | Reads | Writes (`output_fakedata/`) |
 |---|---|---|---|
 | 0 | `code/gpu_timing.py` | (self-check) | nothing; the one GPU-to-trading-day rule every step imports |
 | 1 | `code/poc.py` | `data/prices_adjusted/` (stocks, QQQ, SMH), `data/ornn_FAKE/` (H100), `data/ff_factors/` (Ken French, pinned) | `final_rows.csv` (one row = one stock on one trading day, primary timing rule), `compute_betas.csv` (one row = one stock × timing rule × spec) |
@@ -158,7 +158,7 @@ From the proposal, plus what the Checkpoint 2 audits raised. "Status" says what 
 
 | Threat | Why it matters | Check / status |
 |---|---|---|
-| **FAKE and real results side by side** | Every beta and correlation in `outputs/` is a placeholder; only `results_ornn/` uses real data. | Rows tagged `gpu_source`. Real Ornn data goes in `data/ornn/` (git-ignored, never committed, per Ornn's request). |
+| **FAKE and real results side by side** | Every beta and correlation in `output_fakedata/` is a placeholder; only `results_ornn/` uses real data. | Rows tagged `gpu_source`. Real Ornn data goes in `data/ornn/` (git-ignored, never committed, per Ornn's request). |
 | **GPU price timing** | A price set before the close belongs to that day's return; one set after belongs to the next. On the real data the choice flips the sign of 11 of 30 market-only betas. | One shared rule (`code/gpu_timing.py`); betas reported under both rules; question to Ornn pending (see Timing). **Open.** |
 | **Compute beta is really a Nasdaq/AI factor** | AI news (earnings, model launches) can move GPU prices and AI stocks together. | QQQ control in the main test, SMH as a robustness check; `b_gpu_change_vs_base` shows how much they absorb. |
 | **Searching many correlations** | More than a thousand correlations; some cross a single-test band by chance, and the "most exposed" firm is partly the luckiest. | One prespecified main test; every spec logged in `specs_tried.md`; lag scans labelled exploratory, with a simulated family-wise band. |

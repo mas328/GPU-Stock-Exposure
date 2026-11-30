@@ -1,6 +1,6 @@
 """Which GPU data a run uses (FAKE or the private Ornn files), where it writes, and how to read it.
 
-Default is FAKE: committed files, results in outputs/. Real mode is `--ornn` on the command line
+Default is FAKE: committed files, results in output_fakedata/. Real mode is `--ornn` on the command line
 or the environment variable GPU_DATA=ornn: it reads the private files in data/ornn/ (or the folder
 in ORNN_DATA_DIR) and writes everything to outputs_private/, which is git-ignored because it holds
 GPU prices. export_results.py copies only the estimates from there into results_ornn/.
@@ -17,7 +17,7 @@ ORNN = "--ornn" in sys.argv or os.environ.get("GPU_DATA", "").lower() == "ornn"
 SOURCE = "Ornn" if ORNN else "FAKE"
 GPU_DIR = (Path(os.environ.get("ORNN_DATA_DIR") or HERE / "data/ornn").expanduser() if ORNN
            else HERE / "data/ornn_FAKE")
-OUT = HERE / ("outputs_private" if ORNN else "outputs")
+OUT = HERE / ("outputs_private" if ORNN else "output_fakedata")
 CHECKSUMS = HERE / "ornn_checksums.sha256"      # fingerprints only, no prices
 
 # series name -> start of its file name (the same for FAKE and real exports)
