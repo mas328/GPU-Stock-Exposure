@@ -1,0 +1,160 @@
+/* Small dependency-free SVG charts. Rendering only: all numbers come from data/results.js. */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function el(name, attrs, parent) {
+    const node = document.createElementNS(NS, name);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function text(parent, x, y, str, attrs) {
+    const t = el("text", Object.assign({ x, y }, attrs || {}), parent);
+    t.textContent = str;
+    return t;
+  }
+  // one marker shape per group, so color is never the only cue
+  function marker(shape, color, hollow, parent, r) {
+    r = r || 9;
+    const style = hollow ? { fill: "none", stroke: "#e8ecf8", "stroke-width": 2 } : { fill: color, stroke: "#0a0f1c", "stroke-width": 1.5 };
+    if (shape === "circle") return el("circle", Object.assign({ r }, style), parent);
+    if (shape === "square") return el("rect", Object.assign({ x: -r * .9, y: -r * .9, width: r * 1.8, height: r * 1.8 }, style), parent);
+    const pts = shape === "triangle" ? [[0, -r * 1.2], [r * 1.15, r * .85], [-r * 1.15, r * .85]]
+                                     : [[0, -r * 1.3], [r * 1.15, 0], [0, r * 1.3], [-r * 1.15, 0]];
+    return el("polygon", Object.assign({ points: pts.map(p => p.join(",")).join(" ") }, style), parent);
+  }
+  function markerSVG(shape, color) {
+    const s = el("svg", { viewBox: "-12 -12 24 24", class: "mark", "aria-hidden": "true" });
+    marker(shape, color, false, s, 8);
+    return s;
+  }
+
+  /* Coefficient plot with persistent nodes, so estimates glide between specifications.
+     update(rows, opts): rows = [{t, group, b, lo, hi, ref|null}], already sorted and filtered. */
+  function coefPlot(box, domain, onPick) {
+    const svg = el("svg", { role: "group", "aria-label": "Compute beta by company with 95% confidence intervals" });
+    box.replaceChildren(svg);
+    const state = new Map();            // ticker -> last drawn values, for tweening
+    let frame = 0;
+
+    function update(rows, opts) {
+      cancelAnimationFrame(frame);
+      const W = box.clientWidth, H = box.clientHeight;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.replaceChildren();
+      if (!rows.length) { text(svg, W / 2, H / 2, "No companies match this filter or search.", { "text-anchor": "middle", "font-size": 28 }); return; }
+      const cols = rows.length > 16 ? 2 : 1;
+      const per = Math.ceil(rows.length / cols);
+      const gap = 44, colW = (W - gap * (cols - 1)) / cols, label = 116, pad = 16, top = 8, bottom = 54;
+      const rowH = Math.min(58, (H - top - bottom) / per);
+      const items = [];
+      for (let c = 0; c < cols; c++) {
+        const x0 = c * (colW + gap), left = x0 + label + pad, right = x0 + colW - pad;
+        const X = v => left + (v - domain[0]) / (domain[1] - domain[0]) * (right - left);
+        const bodyH = per * rowH;
+        for (let v = Math.ceil(domain[0] / .05) * .05; v <= domain[1] + 1e-9; v += .05) {
+          const zero = Math.abs(v) < 1e-9;
+          el("line", { x1: X(v), x2: X(v), y1: top, y2: top + bodyH, stroke: zero ? "#ffffff" : "#222d49", "stroke-width": zero ? 2.5 : 1 }, svg);
+          if (Math.round(v / .05) % 2 === 0) text(svg, X(v), top + bodyH + 24, zero ? "0" : v.toFixed(1), { class: "tick", "text-anchor": "middle" });
+        }
+        text(svg, (left + right) / 2, top + bodyH + 48, "Compute beta  (0 = no association)", { class: "tick", "text-anchor": "middle" });
+        rows.slice(c * per, (c + 1) * per).forEach((row, i) => {
+          const y = top + i * rowH + rowH / 2;
+          const g = el("g", { class: "est" + (row.t === opts.selected ? " sel" : "") + (row.dim ? " dim" : ""), tabindex: 0, role: "button",
+            "data-t": row.t, "aria-pressed": row.t === opts.selected,
+            "aria-label": `${row.t}, ${row.group.name}: compute beta ${row.b.toFixed(3)}, 95% interval ${row.lo.toFixed(3)} to ${row.hi.toFixed(3)}` }, svg);
+          el("rect", { class: "hit", x: x0, y: y - rowH / 2 + 1, width: colW, height: rowH - 2, rx: 7 }, g);
+          text(g, x0 + 10, y + 7, row.t, { "font-size": Math.min(23, rowH * .62), "font-weight": 700 });
+          const mk = el("g", {}, g); marker(row.group.shape, row.group.color, false, mk, Math.min(9, rowH * .24));
+          mk.style.transform = `translate(${label - 8 + x0}px, ${y}px)`;
+          const ci = el("line", { y1: y, y2: y, stroke: row.group.color, "stroke-width": 4, "stroke-linecap": "round" }, g);
+          const capL = el("line", { y1: y - 7, y2: y + 7, stroke: row.group.color, "stroke-width": 3 }, g);
+          const capR = el("line", { y1: y - 7, y2: y + 7, stroke: row.group.color, "stroke-width": 3 }, g);
+          if (row.ref !== null) { const r = el("g", {}, g); marker(row.group.shape, row.group.color, true, r, 6); r.setAttribute("transform", `translate(${X(row.ref)},${y})`); }
+          // the group marker beside the label is the legend; the estimate itself uses the same shape
+          const pt = el("g", {}, g); marker(row.group.shape, row.group.color, false, pt, Math.min(10, rowH * .27));
+          const title = el("title", {}, g); title.textContent = `${row.t}: ${row.b.toFixed(3)} [${row.lo.toFixed(3)}, ${row.hi.toFixed(3)}]`;
+          g.addEventListener("click", () => onPick(row.t));
+          g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(row.t); } });
+          items.push({ row, X, ci, capL, capR, pt, y, from: state.get(row.t) || row });
+        });
+      }
+      const draw = k => items.forEach(it => {
+        const mix = key => it.from[key] + (it.row[key] - it.from[key]) * k;
+        const lo = it.X(mix("lo")), hi = it.X(mix("hi"));
+        it.ci.setAttribute("x1", lo); it.ci.setAttribute("x2", hi);
+        it.capL.setAttribute("x1", lo); it.capL.setAttribute("x2", lo);
+        it.capR.setAttribute("x1", hi); it.capR.setAttribute("x2", hi);
+        it.pt.setAttribute("transform", `translate(${it.X(mix("b"))},${it.y})`);
+        state.set(it.row.t, { b: mix("b"), lo: mix("lo"), hi: mix("hi") });
+      });
+      if (reduced() || document.hidden || !items.some(i => i.from !== i.row)) { draw(1); return; }
+      draw(0);
+      let t0 = null;
+      const step = now => {
+        if (t0 === null) t0 = now;
+        const k = Math.min(1, (now - t0) / 650);
+        draw(1 - Math.pow(1 - k, 3));
+        if (k < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }
+    return { update };
+  }
+
+  /* Lead/lag heatmap. Outline = passes the single-test band; star = passes the all-tests band. */
+  function heatmap(box, rows, lags, bands, selected, onPick) {
+    const svg = el("svg", { role: "group", "aria-label": "Lead and lag correlations by company" });
+    box.replaceChildren(svg);
+    const W = box.clientWidth, H = box.clientHeight;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    if (!rows.length) { text(svg, W / 2, H / 2, "No companies match this filter or search.", { "text-anchor": "middle", "font-size": 28 }); return; }
+    const cols = rows.length > 16 ? 2 : 1, per = Math.ceil(rows.length / cols), gap = 44;
+    const colW = (W - gap * (cols - 1)) / cols, label = 92, rowH = Math.min(52, (H - 62) / per), cell = (colW - label) / lags.length;
+    const fill = v => { const a = Math.min(1, Math.abs(v) / .2); return v >= 0 ? `rgba(239,98,108,${a})` : `rgba(76,160,240,${a})`; };
+    for (let c = 0; c < cols; c++) {
+      const x0 = c * (colW + gap);
+      lags.forEach((k, j) => text(svg, x0 + label + (j + .5) * cell, per * rowH + 24, (k > 0 ? "+" : "") + k, { class: "tick", "text-anchor": "middle" }));
+      text(svg, x0 + label + 5.5 * cell, per * rowH + 52, "← stock moves first      lag (trading days)      GPU change first →", { class: "tick", "text-anchor": "middle" });
+      rows.slice(c * per, (c + 1) * per).forEach((row, i) => {
+        const y = i * rowH;
+        const g = el("g", { class: "est" + (row.t === selected ? " sel" : ""), tabindex: 0, role: "button", "data-t": row.t,
+          "aria-label": `${row.t} lead lag correlations: ` + row.values.map((v, j) => `lag ${lags[j]}, ${v.toFixed(2)}`).join("; ") }, svg);
+        el("rect", { class: "hit", x: x0, y, width: label - 6, height: rowH - 2, rx: 6 }, g);
+        text(g, x0 + 10, y + rowH / 2 + 7, row.t, { "font-size": Math.min(22, rowH * .62), "font-weight": 700 });
+        row.values.forEach((v, j) => {
+          const x = x0 + label + j * cell;
+          el("rect", { x: x + 1, y: y + 1, width: cell - 2, height: rowH - 2, fill: fill(v), stroke: Math.abs(v) > bands.point ? "#ffffff" : "none", "stroke-width": 2.5 }, g);
+          text(g, x + cell / 2, y + rowH / 2 + 6, (Math.abs(v) > bands.family ? "★ " : "") + v.toFixed(2), { "text-anchor": "middle", "font-size": Math.min(19, rowH * .55) });
+        });
+        g.addEventListener("click", () => onPick(row.t));
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(row.t); } });
+      });
+    }
+  }
+
+  /* SYNTHETIC illustration of a regression slope. Seeded random numbers, no project data. */
+  function demo(box, slope) {
+    const svg = el("svg", { role: "img", "aria-label": `Synthetic illustration of a slope of ${slope.toFixed(1)}` });
+    box.replaceChildren(svg);
+    const W = box.clientWidth, H = box.clientHeight;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const X = v => 70 + (v + 3) / 6 * (W - 100), Y = v => 14 + (3 - v) / 6 * (H - 66);
+    el("line", { x1: X(-3), x2: X(3), y1: Y(0), y2: Y(0), stroke: "#3a486b", "stroke-width": 1.5 }, svg);
+    el("line", { x1: X(0), x2: X(0), y1: Y(-3), y2: Y(3), stroke: "#3a486b", "stroke-width": 1.5 }, svg);
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * 5 - 2.5, noise = (rnd() + rnd() + rnd() - 1.5) * 1.1;
+      el("circle", { cx: X(x), cy: Y(Math.max(-3, Math.min(3, slope * x + noise))), r: 5, fill: "#8fa3cf", opacity: .75 }, svg);
+    }
+    el("line", { x1: X(-2.6), x2: X(2.6), y1: Y(-2.6 * slope), y2: Y(2.6 * slope), stroke: "#ffd166", "stroke-width": 5 }, svg);
+    text(svg, W / 2, H - 10, "Made-up GPU price change →", { class: "tick", "text-anchor": "middle" });
+    text(svg, 22, H / 2, "Made-up return →", { class: "tick", "text-anchor": "middle", transform: `rotate(-90 22 ${H / 2})` });
+    text(svg, W - 20, 34, "SYNTHETIC · NOT OUR DATA", { "text-anchor": "end", "font-size": 22, "font-weight": 800, style: "fill:#ffd166" });
+  }
+
+  window.Charts = { coefPlot, heatmap, demo, markerSVG };
+})();

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Stock Exposure · FIN331</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<noscript>This presentation needs JavaScript.</noscript>
+<div id="stage">
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true"></span> GPU Stock Exposure</div>
+    <div id="sceneTitle" aria-live="polite"></div>
+    <div class="modes" role="group" aria-label="Mode">
+      <button id="modePresent" aria-pressed="true">Present</button>
+      <button id="modeExplore" aria-pressed="false">Explore</button>
+    </div>
+  </header>
+  <nav id="exploreNav" aria-label="Scenes" hidden></nav>
+  <main id="scene" tabindex="-1"></main>
+  <footer>
+    <div class="left">
+      <button id="home" title="Restart (H)">⌂ Restart</button>
+      <button id="notesBtn" aria-pressed="false" title="Presenter notes (N)">Notes</button>
+      <button id="fullscreen" title="Fullscreen (F)">⛶ Fullscreen</button>
+    </div>
+    <div id="progress" role="group" aria-label="Progress"></div>
+    <div class="right">
+      <button id="reset" title="Restore the main specification">Reset to main test</button>
+      <button id="prev">← Previous</button>
+      <button id="next" class="primary">Next →</button>
+    </div>
+  </footer>
+  <aside id="notes" hidden aria-label="Presenter notes">
+    <div class="notes-head"><strong id="notesTitle"></strong><span id="clock"></span>
+      <button id="notesPop">Open in separate window</button><button id="notesClose" aria-label="Close notes">✕</button></div>
+    <ul id="notesList"></ul>
+  </aside>
+</div>
+<script src="data/results.js"></script>
+<script src="data/notes.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

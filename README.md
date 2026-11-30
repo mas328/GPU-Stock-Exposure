@@ -46,6 +46,11 @@ pip install -r requirements.txt
 python code/run_all.py          # deletes output_fakedata/, rebuilds every table and figure, runs hand checks
 ```
 
+## Presentation website
+
+Open [`site/index.html`](site/index.html) in a browser (estimates only, works offline). Details:
+[`site/README.md`](site/README.md). Rebuild its data with `python code/build_site.py`.
+
 ## Running on the real Ornn data (team members)
 
 Ornn's data is private. It is never committed; each member keeps a local copy.
